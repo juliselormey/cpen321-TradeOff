@@ -64,20 +64,20 @@ class ViewTransactionHistoryE2ETest : TradingE2ESupport() {
         quote()
         openTrade()
         chooseOrder("MARKET"); quantity("3")
-        submit("BUY", "MARKET BUY filled")
+        submit("BUY", "Order completed successfully.")
         chooseOrder("MARKET"); quantity("1")
         submit("SELL", "MARKET SELL filled")
 
         // Prepare both a cancelled and a still-pending order, neither is a completed trade.
         chooseOrder("LIMIT"); quantity("1"); limit("1")
-        submit("BUY", "LIMIT BUY placed")
+        submit("BUY", "Limit order placed.")
         val cancelledId = evidence().getAsJsonArray("orders").single {
             it.asJsonObject.get("userId").asString == userId && it.asJsonObject.get("status").asString == "PENDING"
         }.asJsonObject.get("id").asString
         cancelOnTrade()
         assertOrderStatus(cancelledId, "CANCELLED")
         chooseOrder("LIMIT"); quantity("2"); limit("1")
-        submit("BUY", "LIMIT BUY placed")
+        submit("BUY", "Limit order placed.")
 
         // Viewing assertions begin only after preparation is complete.
         val beforeViewing = evidence()

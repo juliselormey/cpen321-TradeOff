@@ -32,7 +32,7 @@ object NotificationRegistration {
         ) return
         FirebaseMessaging.getInstance().register()
             .addOnFailureListener {
-                Log.w(TAG, "Firebase registration failed", it)
+                com.example.cpen321application.util.SafeDiagnostics.failure("Firebase registration failed", it)
             }
     }
 
@@ -76,7 +76,7 @@ object NotificationRegistration {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                Log.w(TAG, "Device registration failed", e)
+                com.example.cpen321application.util.SafeDiagnostics.failure("Device registration failed", e)
             }
         }
     }
@@ -98,12 +98,12 @@ object NotificationRegistration {
                     }
                     .addOnFailureListener {
                         resettingInstallation.set(false)
-                        Log.w(TAG, "Installation reset failed", it)
+                        com.example.cpen321application.util.SafeDiagnostics.failure("Installation reset failed", it)
                     }
             }
         }.addOnFailureListener {
             resettingInstallation.set(false)
-            Log.w(TAG, "Installation lookup failed", it)
+            com.example.cpen321application.util.SafeDiagnostics.failure("Installation lookup failed", it)
         }
     }
 
@@ -142,7 +142,7 @@ object NotificationRegistration {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.w(TAG, "Device cleanup failed", e)
+            com.example.cpen321application.util.SafeDiagnostics.failure("Device cleanup failed", e)
         }
     }
 

@@ -51,7 +51,6 @@ fun FriendsPanel(modifier: Modifier = Modifier) {
         outgoingRequests(state.outgoing, state.loaded, state.busy, onCancel = { id -> scope.launch { state.cancel(id) } })
         acceptedFriends(state.friends, state.loaded, state.busy, ascending,
             onSort = { ascending = !ascending }, onRemove = { removing = it })
-        item { Text(if (state.live) "Live updates connected." else "Live updates disconnected. Reconnecting when possible; you can tap Refresh.", color = FriendMuted) }
     }
     if (adding) {
         AddFriendDialog(target, state.busy, state.error, onChange = { target = it }, onDismiss = { adding = false }) {

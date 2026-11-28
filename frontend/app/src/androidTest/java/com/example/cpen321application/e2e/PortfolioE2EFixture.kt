@@ -133,7 +133,7 @@ abstract class PortfolioE2EFixture {
         compose.onNodeWithText("Quantity (Shares)").performScrollTo().performTextReplacement("2")
         closeSoftKeyboard()
         submitSetupBuy()
-        waitFor("MARKET BUY filled", substring = true)
+        waitFor("Order completed successfully.", substring = true)
 
         // A real price above $1 ensures the $1 limit BUY remains pending and reserves $100.
         val price = runBlocking {
@@ -145,7 +145,7 @@ abstract class PortfolioE2EFixture {
         compose.onNodeWithText("Limit Price ($)").performScrollTo().performTextReplacement("1")
         closeSoftKeyboard()
         submitSetupBuy()
-        waitFor("LIMIT BUY placed", substring = true)
+        waitFor("Limit order placed.", substring = true)
         compose.onNodeWithContentDescription("Back to Market").performScrollTo().performClick()
         waitFor("Market")
     }

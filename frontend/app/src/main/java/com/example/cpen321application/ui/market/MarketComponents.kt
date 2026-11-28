@@ -66,28 +66,22 @@ internal fun emptyMessage(showFavorites: Boolean, favorites: FavoritesUi): Strin
 
 @Composable
 internal fun ConnectionCard(state: MarketUiState, onRetry: () -> Unit) {
-    val available = state.stocks.count { it.status == "ok" && it.fetchedAt != null }
-    val issue = state.error ?: state.stocks.firstNotNullOfOrNull { it.error?.message }
-    val connected = issue == null && available == state.stocks.size && available > 0
-    Card(colors = CardDefaults.cardColors(containerColor = if (issue == null) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.errorContainer)) {
-        Column(Modifier.fillMaxWidth().padding(16.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    if (connected) "Alpaca IEX connected · $available stocks" else if (issue != null) "Market connection needs attention" else "Connecting to market…",
-                    modifier = Modifier.weight(1f), color = if (issue == null) Green else Red,
-                    fontWeight = FontWeight.SemiBold, fontSize = 14.sp,
-                )
-                if (state.refreshing) CircularProgressIndicator(Modifier.size(16.dp), strokeWidth = 2.dp)
-            }
-            Text("$available/${state.stocks.size} quotes available · shared backend cache", color = Muted, fontSize = 12.sp)
-            if (state.checkedAt != null) {
-                Text("Backend checked ${formatMarketTime(state.checkedAt)} · live server updates", color = Muted, fontSize = 11.sp,
-                    modifier = Modifier.testTag("market-checked-at"))
-            }
-            if (issue != null) {
-                Text(issue, color = Red, fontSize = 12.sp, modifier = Modifier.padding(top = 8.dp))
-                TextButton(onClick = onRetry, enabled = !state.refreshing) { Text("Retry connection") }
-            }
+    val unavailable = state.stocks.any { it.status != "ok" }
+    val message = state.error ?: if (unavailable && state.checkedAt != null)
+        "Some prices are unavailable right now. Please try again shortly." else null
+    if (message == null && !state.refreshing && state.checkedAt == null) {
+        Text("Loading prices…", color = Muted)
+        return
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (state.refreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (message != null) {
+            Text(message, color = Red)
+            TextButton(onClick = onRetry, enabled = !state.refreshing) { Text("Retry") }
+        }
+        state.checkedAt?.let {
+            Text("Updated ${formatMarketTime(it)}", color = Muted, fontSize = 12.sp,
+                modifier = Modifier.testTag("market-checked-at"))
         }
     }
 }

@@ -32,7 +32,7 @@ internal fun MarketSparkline(points: List<MarketPricePoint>, color: Color, symbo
     val start = ordered.first().first
     val duration = (ordered.last().first - start).toDouble()
     Canvas(Modifier.fillMaxWidth().height(72.dp).padding(vertical = 8.dp).semantics {
-        contentDescription = "$symbol price history from Alpaca IEX, ${ordered.size} real price points"
+        contentDescription = "$symbol price history"
     }) {
         fun point(index: Int): Offset {
             val (timestamp, price) = ordered[index]

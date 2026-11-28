@@ -51,7 +51,7 @@ internal fun StockDetailsCard(ticker: String, stock: MarketStock?, connectionErr
                     horizontalArrangement = Arrangement.spacedBy(5.dp),
                 ) {
                     Box(Modifier.size(6.dp).background(statusColor, CircleShape))
-                    Text(if (connected) "Live" else if (price != null) "Stale" else "Connecting", fontSize = 11.sp, color = statusColor)
+                    Text(if (connected) "Live" else if (price != null) "Last price" else "Connecting", fontSize = 11.sp, color = statusColor)
                 }
             }
             Column(verticalArrangement = Arrangement.spacedBy(5.dp)) {
@@ -73,7 +73,7 @@ internal fun StockDetailsCard(ticker: String, stock: MarketStock?, connectionErr
             StockHistoryChart(ticker, stock?.history?.points.orEmpty(), trend, stock?.history?.status)
             HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text("ALPACA · IEX", color = colors.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Medium)
+
                 val quoteTime = stock?.quoteAsOf?.let {
                     runCatching {
                         DateTimeFormatter.ofPattern("MMM d, HH:mm:ss 'UTC'", Locale.US)
@@ -84,8 +84,8 @@ internal fun StockDetailsCard(ticker: String, stock: MarketStock?, connectionErr
             }
             if (!connected) {
                 Text(
-                    connectionError ?: if (price != null) "Showing the last available quote. Trading waits for fresh data."
-                    else "Waiting for live market data…",
+                    if (price != null) "Showing the last available quote. Trading waits for fresh data."
+                    else "Prices are unavailable. Please wait for an update or return to Market and tap Retry.",
                     color = colors.error, fontSize = 12.sp,
                 )
             }

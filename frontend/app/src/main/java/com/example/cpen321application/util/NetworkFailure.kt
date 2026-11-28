@@ -10,10 +10,13 @@ internal inline fun <T> runOrReportNetworkFailure(onError: (Exception) -> Unit, 
 } catch (e: CancellationException) {
     throw e
 } catch (e: IOException) {
+    SafeDiagnostics.failure("Network request", e)
     onError(e); null
 } catch (e: HttpException) {
+    SafeDiagnostics.failure("Network request", e)
     onError(e); null
 } catch (e: JsonParseException) {
+    SafeDiagnostics.failure("Network request", e)
     onError(e); null
 }
 

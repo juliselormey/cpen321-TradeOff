@@ -72,8 +72,8 @@ class TradingE2ETest : TradingE2EFixture() {
         // See the explicit coverage limitation in Testing.md; no course exemption is claimed.
         // Success 10, UI result: show the market-order fill confirmation.
         val after = run {
-            waitFor("MARKET BUY filled", substring = true)
-            compose.onNodeWithText("MARKET BUY filled", substring = true).performScrollTo().assertIsDisplayed()
+            waitFor("Order completed successfully.", substring = true)
+            compose.onNodeWithText("Order completed successfully.", substring = true).performScrollTo().assertIsDisplayed()
             snapshot()
         }
         // Success 10, recorded transaction: exactly one BUY of one MSFT share.

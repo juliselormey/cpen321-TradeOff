@@ -16,6 +16,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 import java.util.Locale
 import com.example.cpen321application.PortfolioAllocation
 
@@ -32,7 +33,11 @@ internal fun androidx.compose.foundation.lazy.LazyListScope.portfolioOverview(st
         errorMessage?.let { msg ->
             item {
                 Card(colors = CardDefaults.cardColors(containerColor = Color(0xFFFFEBEE))) {
-                    Text(msg, color = PortfolioRed, modifier = Modifier.padding(16.dp), fontSize = 14.sp)
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(msg, color = PortfolioRed, fontSize = 14.sp)
+                        val scope = rememberCoroutineScope()
+                        TextButton(enabled = !isLoading, onClick = { scope.launch { loadPortfolioData() } }) { Text("Retry") }
+                    }
                 }
             }
         }

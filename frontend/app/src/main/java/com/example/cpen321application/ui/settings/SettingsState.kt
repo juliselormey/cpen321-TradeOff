@@ -114,7 +114,7 @@ internal class SettingsState(private val api: ApiService, private val context: C
         try {
             CredentialManager.create(context).clearCredentialState(ClearCredentialStateRequest())
         } catch (error: ClearCredentialException) {
-            Log.w("Settings", "Provider sign-out failed; local session has been cleared.", error)
+            com.example.cpen321application.util.SafeDiagnostics.failure("Provider sign-out failed; local session has been cleared.", error)
         } finally {
             busy = false
         }

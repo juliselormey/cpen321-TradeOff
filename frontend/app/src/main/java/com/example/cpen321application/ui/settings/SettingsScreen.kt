@@ -74,7 +74,7 @@ private fun AppearanceSettings(darkMode: Boolean, onDarkModeChange: (Boolean) ->
             Column(Modifier.weight(1f)) {
                 Text("Theme shading", fontWeight = FontWeight.SemiBold)
                 Text(
-                    if (darkMode) "Currently on Dark mode" else "Currently on Dark mode",
+                    if (darkMode) "Currently on Dark mode" else "Currently on Light mode",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

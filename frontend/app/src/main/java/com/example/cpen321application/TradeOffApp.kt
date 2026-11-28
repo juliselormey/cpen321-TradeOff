@@ -18,6 +18,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -25,6 +27,8 @@ import androidx.navigation.NavController
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.example.cpen321application.ui.theme.CPEN321ApplicationTheme
+import kotlin.time.Duration.Companion.milliseconds
+import kotlinx.coroutines.delay
 
 data class BottomNavItem(
     val title: String,
@@ -47,18 +51,27 @@ internal fun TradeOffApp(api: ApiService) {
             BottomNavItem("Settings", Routes.Settings, Icons.Default.Settings)
         )
     }
+    var showSplash by rememberSaveable { mutableStateOf(true) }
+    LaunchedEffect(Unit) {
+        delay(1000L.milliseconds)
+        showSplash = false
+    }
     CPEN321ApplicationTheme(darkTheme = darkMode) {
-        Scaffold(
-            modifier = Modifier.fillMaxSize(),
-            bottomBar = {
-                if (items.any { it.route == entry?.destination?.route }) {
-                    AppNavigationBar(items, entry?.destination?.route, navController)
+        if (showSplash) {
+            TradeOffSplash(darkMode)
+        } else {
+            Scaffold(
+                modifier = Modifier.fillMaxSize(),
+                bottomBar = {
+                    if (items.any { it.route == entry?.destination?.route }) {
+                        AppNavigationBar(items, entry?.destination?.route, navController)
+                    }
                 }
-            }
-        ) { padding ->
-            AppDestinations(navController, api, darkMode, Modifier.padding(padding)) {
-                darkMode = it
-                preferences.edit().putBoolean("dark_mode", it).apply()
+            ) { padding ->
+                AppDestinations(navController, api, darkMode, Modifier.padding(padding)) {
+                    darkMode = it
+                    preferences.edit().putBoolean("dark_mode", it).apply()
+                }
             }
         }
     }

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="Theme.CPEN321Application"
+        parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowSplashScreenAnimatedIcon">
+            @drawable/splash_empty
+        </item>
+        <item name="android:windowSplashScreenBackground">
+            @color/tradeoff_icon_light_bg
+        </item>
+    </style>
+</resources>

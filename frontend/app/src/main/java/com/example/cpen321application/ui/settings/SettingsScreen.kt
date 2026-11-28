@@ -72,9 +72,9 @@ private fun AppearanceSettings(darkMode: Boolean, onDarkModeChange: (Boolean) ->
         Text("Appearance", style = MaterialTheme.typography.titleLarge)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Dark mode", fontWeight = FontWeight.SemiBold)
+                Text("Theme shading", fontWeight = FontWeight.SemiBold)
                 Text(
-                    if (darkMode) "Dark colors across the app" else "Light colors across the app",
+                    if (darkMode) "Currently on Dark mode" else "Currently on Dark mode",
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }

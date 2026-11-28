@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="tradeoff_icon_light_bg">#F3F8F6</color>
+    <color name="tradeoff_icon_dark_bg">#101814</color>
+</resources>

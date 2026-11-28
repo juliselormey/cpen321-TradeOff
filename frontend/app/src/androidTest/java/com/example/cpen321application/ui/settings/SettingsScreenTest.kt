@@ -61,7 +61,7 @@ class SettingsScreenTest {
         var signInRequested = false
         render { signInRequested = true }
         compose.onNode(isToggleable()).assertIsOff().performClick().assertIsOn()
-        compose.onNodeWithText("Dark colors across the app").assertIsDisplayed()
+        compose.onNodeWithText("Currently on Dark mode").assertIsDisplayed()
         compose.onNodeWithText("Sign in with Google").performScrollTo().performClick()
         Assert.assertTrue(signInRequested)
     }

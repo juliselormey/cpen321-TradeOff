@@ -64,9 +64,9 @@ internal class FavoritesController(
             } catch (e: HttpException) {
                 needsSignIn = e.code() == 401
                 error = if (needsSignIn) "Sign in again to access your favorites."
-                else "Favorites request failed (HTTP ${e.code()})."
+                else com.example.cpen321application.util.userErrorForStatus(e.code(), "Could not update favorites. Please try again.")
             } catch (_: IOException) {
-                error = "Could not reach the favorites server."
+                error = "Could not connect. Check your internet connection and try again."
             } catch (_: com.google.gson.JsonParseException) {
                 error = "Could not read your favorites."
             } finally {

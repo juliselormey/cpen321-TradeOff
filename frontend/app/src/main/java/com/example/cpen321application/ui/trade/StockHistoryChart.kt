@@ -88,7 +88,7 @@ internal fun StockHistoryChart(ticker: String, points: List<MarketPricePoint>, c
             Row(Modifier.fillMaxWidth().height(218.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Canvas(
                     Modifier.weight(1f).fillMaxHeight().testTag("stock-detail-chart")
-                        .semantics { contentDescription = "$ticker price history from Alpaca IEX, ${observations.size} real price points. Tap or drag to inspect." }
+                        .semantics { contentDescription = "$ticker price history. Tap or drag to inspect." }
                         .pointerInput(observations) {
                             detectTapGestures { offset ->
                                 val time = first.time + (offset.x / size.width).coerceIn(0f, 1f) * duration

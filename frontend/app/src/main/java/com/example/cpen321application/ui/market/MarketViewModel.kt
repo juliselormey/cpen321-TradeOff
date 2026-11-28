@@ -43,10 +43,11 @@ class MarketViewModel(private val repository: MarketRepository) : ViewModel() {
                 }
             } catch (error: CancellationException) {
                 throw error
-            } catch (_: IOException) {
+            } catch (error: IOException) {
+            com.example.cpen321application.util.SafeDiagnostics.failure("Market connection", error)
                 // One REST recovery per failed connection, never a second polling loop.
                 refresh()
-                showFailure("Live market disconnected. Reconnecting…")
+                showFailure("Price updates paused. Reconnecting automatically…")
             }
             delay(retryDelay)
             retryDelay = (retryDelay * 2).coerceAtMost(30_000L)
@@ -63,10 +64,12 @@ class MarketViewModel(private val repository: MarketRepository) : ViewModel() {
             }
         } catch (error: CancellationException) {
             throw error
-        } catch (_: IOException) {
-            if (generation == streamGeneration) showFailure("Cannot reach the backend. Check the server and your connection.")
+        } catch (error: IOException) {
+            com.example.cpen321application.util.SafeDiagnostics.failure("Market connection", error)
+            if (generation == streamGeneration) showFailure("Could not connect. Check your internet connection and try again.")
         } catch (error: HttpException) {
-            if (generation == streamGeneration) showFailure("Market endpoint returned HTTP " + error.code() + ". Check the backend version.")
+            com.example.cpen321application.util.SafeDiagnostics.failure("Market refresh", error, error.code())
+            if (generation == streamGeneration) showFailure(com.example.cpen321application.util.userErrorForStatus(error.code(), "Prices are unavailable right now. Please try again shortly."))
         } catch (_: com.google.gson.JsonParseException) {
             if (generation == streamGeneration) showFailure("Could not read market data. Try again shortly.")
         } finally {

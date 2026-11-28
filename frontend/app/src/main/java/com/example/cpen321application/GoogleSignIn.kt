@@ -32,7 +32,7 @@ suspend fun googleSignIn(context: Context): GoogleSignInResult {
         val response = try {
             credentialManager.getCredential(request = request, context = context)
         } catch (e: NoCredentialException) {
-            Log.d("GOOGLE_DEBUG", "No authorized credentials found, falling back to all accounts", e)
+            com.example.cpen321application.util.SafeDiagnostics.failure("Google account selection fallback")
             val fallbackOption = GetGoogleIdOption.Builder()
                 .setFilterByAuthorizedAccounts(false)
                 .setServerClientId(serverClientId)
@@ -59,10 +59,10 @@ suspend fun googleSignIn(context: Context): GoogleSignInResult {
         throw IllegalStateException("Invalid credential type: ${credential.type}")
 
     } catch (e: GetCredentialCancellationException) {
-        Log.i("CredentialManagerExc", "User Cancelled Sign-In", e)
+        com.example.cpen321application.util.SafeDiagnostics.failure("Google sign-in cancelled")
         throw e
     } catch (e: GetCredentialException) {
-        Log.e("CredentialManagerExc", "Sign-In Failed", e)
+        com.example.cpen321application.util.SafeDiagnostics.failure("Google credential", e)
         throw e
     }
 }
@@ -87,24 +87,25 @@ internal suspend fun attemptLogin(
             NotificationRegistration.register(context)
             LoginOutcome.Success
         } else {
-            val errorBody = response.errorBody()?.string()
-            Log.e("AUTH_ERROR", "Sign-in failed with HTTP ${response.code()}: $errorBody")
-            LoginOutcome.Failure("Sign-in failed: ${response.code()}")
+            com.example.cpen321application.util.SafeDiagnostics.failure("Google sign-in", status = response.code())
+            LoginOutcome.Failure(com.example.cpen321application.util.userErrorForStatus(response.code(), "Could not sign you in. Please try again."))
         }
     } catch (e: CancellationException) {
         throw e
     } catch (_: GoogleIdTokenParsingException) {
         LoginOutcome.Failure("Could not read the Google credential. Please try signing in again.")
     } catch (e: GetCredentialException) {
-        LoginOutcome.Failure(e.message ?: "Sign-in cancelled or failed")
+        com.example.cpen321application.util.SafeDiagnostics.failure("Google credential", e)
+        LoginOutcome.Failure("Google sign-in did not finish. Please try again and choose your account.")
     } catch (error: java.io.IOException) {
-        Log.e("AUTH_ERROR", "Sign-in connection failed (${error.javaClass.simpleName})", error)
+        com.example.cpen321application.util.SafeDiagnostics.failure("Sign-in connection", error)
         LoginOutcome.Failure(if (error is javax.net.ssl.SSLException)
-            "Could not verify the server's HTTPS certificate. Please contact the team."
-            else "Could not reach the sign-in server. Check your connection and try again.")
+            "A secure connection could not be established. Please try again later."
+            else "Could not connect. Check your internet connection and try again.")
     } catch (_: com.google.gson.JsonParseException) {
         LoginOutcome.Failure("Could not read the sign-in response.")
     } catch (e: IllegalStateException) {
-        LoginOutcome.Failure(e.message ?: "Invalid sign-in response")
+        com.example.cpen321application.util.SafeDiagnostics.failure("Sign-in response", e)
+        LoginOutcome.Failure("Could not finish signing in. Please try again.")
     }
 }

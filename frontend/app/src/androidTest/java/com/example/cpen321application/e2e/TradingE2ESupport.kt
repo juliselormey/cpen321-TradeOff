@@ -120,7 +120,7 @@ abstract class TradingE2ESupport {
     protected fun buyShares(count: Int): PortfolioSummaryResponse {
         chooseOrder("MARKET")
         quantity(count.toString())
-        submit("BUY", "MARKET BUY filled")
+        submit("BUY", "Order completed successfully.")
         return snapshot().also { assertEquals(count.toDouble(), it.holdings.single().quantity, 0.0001) }
     }
     protected fun pending(side: String, count: Int): PendingOrderItem {

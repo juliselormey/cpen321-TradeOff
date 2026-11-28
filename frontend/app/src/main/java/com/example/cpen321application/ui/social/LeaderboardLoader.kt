@@ -37,7 +37,7 @@ internal class LeaderboardLoader(
             marketConnected = false
             mutableState.value = mutableState.value.copy(
                 entries = mutableState.value.entries.map { it.copy(totalPortfolioValue = null, returnPercent = null) },
-                error = "Live market disconnected. Reconnecting…",
+                error = "Price updates paused. Reconnecting automatically…",
             )
         },
         refresh = { refresh() },
@@ -58,7 +58,7 @@ internal class LeaderboardLoader(
             mutableState.value = if (response.isSuccessful && body != null)
                 LeaderboardState(entries = body.entries, loaded = true)
             else LeaderboardState(error = if (response.code() == 404)
-                "The leaderboard update needs to be deployed to the server." else friendsError(response.code()))
+                "Rankings are unavailable right now. Please try again later." else friendsError(response.code()))
         } catch (_: TimeoutCancellationException) {
             if (generation != marketGeneration || !marketConnected) return@withLock
             mutableState.value = mutableState.value.copy(error = "Leaderboard timed out. Tap Refresh to retry.")

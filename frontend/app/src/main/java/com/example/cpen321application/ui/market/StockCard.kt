@@ -77,8 +77,7 @@ internal fun StockCard(
                 Column(Modifier.weight(1f)) {
                     Text(stock.ticker, fontWeight = FontWeight.Bold, color = Ink, fontSize = 18.sp)
                     Text(stock.companyName, color = Muted, fontSize = 12.sp)
-                    Text(if (provider) "ALPACA · IEX" else "SAMPLE", color = if (provider) Green else Muted,
-                        fontSize = 10.sp, fontWeight = FontWeight.Bold)
+
                 }
                 FavoriteToggle(stock.ticker, isFavorite, signedIn, favoritesBusy, onFavoriteChanged)
             }
@@ -96,8 +95,8 @@ internal fun StockCard(
                 Text(
                     when (stock.status) {
                         "ok" -> "Latest available quote"
-                        "stale" -> "Retained quote · refresh failed"
-                        else -> "Waiting for a provider quote"
+                        "stale" -> "Showing the last available price"
+                        else -> "Waiting for a price update"
                     },
                     color = if (stock.status == "ok") Green else Red, fontSize = 12.sp,
                 )
@@ -121,18 +120,18 @@ internal fun formatMarketTime(value: String, date: Boolean = false): String = ru
 @Composable
 private fun StockHistory(stock: MarketStock, accent: Color) {
     stock.quoteAsOf?.let { Text("Quote: ${formatMarketTime(it, date = true)}", color = Muted, fontSize = 11.sp) }
-    stock.fetchedAt?.let { Text("Fetched: ${formatMarketTime(it)}", color = Muted, fontSize = 11.sp) }
+
     val points = stock.history?.points.orEmpty()
     if (points.size >= 2) {
         MarketSparkline(points, accent, stock.ticker)
-        Text("Cached price history · IEX only", color = Muted, fontSize = 11.sp)
+        Text("Price history", color = Muted, fontSize = 11.sp)
     } else {
         Text("Not enough historical data for a chart yet.", color = Muted, fontSize = 11.sp)
     }
     if (stock.history?.status == "stale" || stock.history?.error != null) {
         Text("Chart history may be incomplete or stale.", color = Red, fontSize = 11.sp)
     }
-    stock.error?.let { Text(it.message, color = Red, fontSize = 11.sp) }
+    if (stock.error != null) Text("Price updates are unavailable. Please try again shortly.", color = Red, fontSize = 12.sp)
     Text("Prices may stay unchanged outside trading hours.", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 6.dp))
 
 }

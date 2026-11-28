@@ -14,7 +14,7 @@ internal fun friendsError(code: Int): String = when (code) {
     403 -> "Your account cannot use friends right now."
     404 -> "This username or request was not found. Refresh and try again."
     409 -> "You're already friends or have a pending request. Check incoming requests."
-    else -> "The server couldn't complete this request. Please try again."
+    else -> "Could not complete this request. Please try again."
 }
 
 private class FriendsFailure(message: String) : IOException(message)

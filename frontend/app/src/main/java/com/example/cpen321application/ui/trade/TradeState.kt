@@ -123,7 +123,7 @@ internal class TradeState(
                         accountLoaded = true
                     }
                     resetForm()
-                    successMessage = result.message
+                    successMessage = if (result.status == "PENDING") "Limit order placed. You can view or cancel it under Pending Orders." else "Order completed successfully."
                     refreshAccount()
                 }
             } finally { isSubmitting = false }

@@ -1,10 +1,12 @@
 package com.example.cpen321application.ui.market.data
 
+import java.io.IOException
+
 class MarketRepository(private val api: MarketApiService) {
     suspend fun loadStocks(): List<MarketStock> {
         val stocks = api.getStocks().stocks
-        check(stocks.isNotEmpty() && stocks.any { it.ticker == "AAPL" }) {
-            "The backend returned an invalid market response."
+        if (stocks.isEmpty() || stocks.none { it.ticker == "AAPL" }) {
+            throw IOException("Invalid market response")
         }
         return stocks
     }

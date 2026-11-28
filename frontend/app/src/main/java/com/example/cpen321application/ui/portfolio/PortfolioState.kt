@@ -23,7 +23,7 @@ internal class PortfolioState(
             marketGeneration++
             marketConnected = false
             valuationUnavailable = true
-            errorMessage = "Live market disconnected. Reconnecting…"
+            errorMessage = "Price updates paused. Reconnecting automatically…"
         },
         refresh = { loadPortfolioData() },
     )
@@ -38,9 +38,9 @@ internal class PortfolioState(
             try {
                 runOrReportNetworkFailure({
                     if (generation != marketGeneration || !marketConnected) return@runOrReportNetworkFailure
-                    Log.e("PortfolioScreen", "Error loading portfolio", it)
+                    com.example.cpen321application.util.SafeDiagnostics.failure("Error loading portfolio", it)
                     valuationUnavailable = true
-                    errorMessage = "Network error loading portfolio. Values are unavailable."
+                    errorMessage = "Could not load your portfolio. Check your internet connection and tap Retry."
                 }) {
                     val response = service.getPortfolio()
                     if (generation != marketGeneration || !marketConnected) return@runOrReportNetworkFailure
@@ -50,8 +50,8 @@ internal class PortfolioState(
                         errorMessage = null
                     } else {
                         valuationUnavailable = true
-                        errorMessage = if (response.code() == 503) "Live prices are unavailable. Portfolio values cannot be calculated."
-                            else "Failed to load portfolio. Values are unavailable."
+                        errorMessage = if (response.code() == 503) "Prices are unavailable right now. Your holdings are saved. Please try again shortly."
+                            else "Could not load your portfolio. Please tap Retry."
                     }
                 }
             } finally {
@@ -73,7 +73,7 @@ internal class PortfolioState(
     val hasUnavailablePrices get() = valuationUnavailable || (summary != null && totalPortfolioValue == null)
 
     suspend fun cancelOrder(orderId: String) {
-        runOrReportNetworkFailure({ Log.e("PortfolioScreen", "Error cancelling order", it) }) {
+        runOrReportNetworkFailure({ com.example.cpen321application.util.SafeDiagnostics.failure("Error cancelling order", it) }) {
             if (service.cancelOrder(orderId).isSuccessful) loadPortfolioData()
         }
     }

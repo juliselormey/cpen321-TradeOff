@@ -1,7 +1,6 @@
 package com.example.cpen321application
 
 import android.content.Context
-import android.util.Log
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -44,8 +43,6 @@ suspend fun googleSignIn(context: Context): GoogleSignInResult {
         }
 
         val credential = response.credential
-
-        Log.d("GOOGLE_DEBUG", "Credential type: ${credential.type}")
 
         if (credential is CustomCredential && credential.type == GoogleIdTokenCredential.TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
             val googleIdTokenCredential = GoogleIdTokenCredential.createFrom(credential.data)

@@ -52,17 +52,20 @@ describe('config: requireEnv', () => {
   const NAME = 'TRADEOFF_TEST_ENV_VALUE';
   afterEach(() => { delete process.env[NAME]; });
 
-  it('CFG-6 returns the configured value', () => {
-    process.env[NAME] = 'configured';
+  it('CFG-6 returns the configured value trimmed', () => {
+    process.env[NAME] = '  configured  ';
     expect(load().requireEnv(NAME)).toBe('configured');
   });
-  it('CFG-7 throws, naming the variable, when it is missing or empty', () => {
+  it('CFG-7 throws, naming the variable, when it is missing, empty, or whitespace-only', () => {
     const { requireEnv } = load();
-    expect(() => requireEnv(NAME)).toThrow(`${NAME} is not set`);
+    const error = `Missing required environment variable: ${NAME}`;
+    expect(() => requireEnv(NAME)).toThrow(error);
     process.env[NAME] = '';
-    expect(() => requireEnv(NAME)).toThrow(`${NAME} is not set`);
+    expect(() => requireEnv(NAME)).toThrow(error);
+    process.env[NAME] = '   ';
+    expect(() => requireEnv(NAME)).toThrow(error);
   });
   it('CFG-8 cannot be tricked into reading inherited object properties', () => {
-    expect(() => load().requireEnv('constructor')).toThrow('constructor is not set');
+    expect(() => load().requireEnv('constructor')).toThrow('Missing required environment variable: constructor');
   });
 });

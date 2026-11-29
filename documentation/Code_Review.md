@@ -7,6 +7,7 @@
 | 2026-11-03      | Automated Code Review Results in response to Codacy information | Filling out the sections for submission to CP2 |
 | 2026-11-18 | Section 3.1: Review performed | Record the submitted Excavator review, its scores, major rating-concurrency fault, and supporting PDF/screenshots. |
 | 2026-11-18 | Section 2.4: Codacy type-warning investigation | Expand the investigation into per-pattern issues, locations, justifications, and follow-up actions while preserving earlier findings. |
+| 2026-11-29 | Section 2 updating, Section 3 writeup (2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3) | Updating Codacy Results, peer review transaction and feedback usage before app release |
 
 ---
 
@@ -14,130 +15,34 @@
 
 ### 2.1. Commit Hash Where Codacy Ran
 
-`4785596734333930d23872162073d954b9a2d4d2`
+`j`
 
-### 2.2. Unfixed Issues per Codacy Category
+### 2.2. Unfixed Issues per Codacy Category 
+_(Placeholder for screenshots of Codacy's Category Breakdown table in Overview)_
 
 ![2.2-1](images/2.2-codacy-1.png)
 ![2.2-2](images/2.2-codacy-2.png)
 ![2.2-3](images/2.2-codacy-3.png)
 ![2.2-4](images/2.2-codacy-4.png)
 
-### 2.3. Unfixed Issues per Codacy Code Pattern
+### 2.3. Unfixed Issues per Codacy Code Pattern 
+_(Placeholder for screenshots of Codacy's Issues page)_
 
 ![2.3-1](images/2.3-codacy-1.png)
 ![2.3-2](images/2.3-codacy-2.png)
 
 ### 2.4. Justifications for Unfixed Issues
 
-- **Code Pattern: Unsafe argument of type `any` assigned to a parameter of type `string`.**
-    1. **Issue**
-        - **Location in Git:** [`../backend/src/trading/limitWorker.ts`](../backend/src/trading/limitWorker.ts#L14)
-        - **Justification:** issue regarding line of code that was already fixed
-    2. **Issue**
-        - **Location in Git:** [`../backend/src/routes/friends.ts`](../backend/src/routes/friends.ts#L62)
-        - **Justification:** issue regarding line of code that was already fixed
-- **Code Pattern: Unsafe return of an error typed value.**
-    1. **Issue**
-        - **Location in Git:** [`../backend/src/trading/settlement.ts`](../backend/src/trading/settlement.ts#L21)
-        - **Justification:** issue regarding line of code that was already fixed
-    2. **Issue**
-        - **Location in Git:** [`../backend/src/trading/settlement.ts`](../backend/src/trading/settlement.ts#L38)
-        - **Justification:** issue regarding line of code that was already fixed
-- **Code Pattern: 'NodeJS' is not defined.**
-    1. **Issue**
-        - **Location in Git:** [`../backend/src/trading/limitWorker.ts`](../backend/src/trading/limitWorker.ts#L14)
-        - **Justification:** issue regarding line of code that was already fixed
-- **Code Pattern: Unexpected empty arrow function.**
-    1. **Issue**
-        - **Location in Git:** [`../backend/src/trading/limitWorker.ts`](../backend/src/trading/limitWorker.ts#L54)
-        - **Justification:** issue regarding line of code that was already fixed
+- **Code Pattern: [Usage of Deprecated Modules](#)**
 
-The additional entries below document the supplied TypeScript warning report.
-Line numbers are those reported by Codacy and may differ from the current
-working tree. The analyzed commit for these newer warnings was not supplied;
-they are not assumed to belong to the historical run in section 2.1. Earlier
-entries marked fixed above are retained as historical notes, not newly verified
-Codacy results.
+  1. **Issue**
 
-- **Code Pattern: `'any' overrides all other types in this union type.`**
+     - **Location in Git:** [`src/services/chatService.js#L31`](#)
+     - **Justification:** ...
 
-    1. **Issue: Prisma Decimal unions lose their type information during analysis.**
-        - **Location in Git:** [valuation.ts](../backend/src/market/valuation.ts), reported lines 18, 24, 27, 38, 44, and 58.
-        - **Explanation:** The affected declarations use Decimal values together with nullable alternatives. If the analyzer resolves Decimal to `any`, a union such as `Decimal | null` effectively becomes `any`, so it can no longer enforce the intended distinction between a valid numeric value and a missing price.
-        - **Investigation:** The [Prisma schema](../backend/src/prisma/schema.prisma) uses the `prisma-client` generator with output `../generated/prisma`. The valuation module imports `Prisma` from that generated client and aliases `Prisma.Decimal`. The generated directory is excluded from Git, so a fresh analysis checkout needs the client generated before it can resolve these types. Local TypeScript typechecking passed with the generated client available.
-        - **Justification / current status:** A missing or unresolved generated client is a plausible cause, but Codacy's analysis environment has not been verified. Retaining the Decimal and nullable types preserves the application's intended numeric and missing-data semantics. Replacing them with casts or committing generated files solely to silence the warnings is not justified by the current evidence.
-        - **Required follow-up:** Verify that Codacy can resolve the generated client and its runtime dependency types using the intended TypeScript project, then rerun the affected rules. If the warning remains with complete type information, investigate the declaration itself.
+  2. ...
 
-- **Code Pattern: Unsafe return of an error typed value.**
-
-    1. **Issue: Production Decimal calculations are reported as having unresolved return types.**
-        - **Location in Git:** [valuation.ts](../backend/src/market/valuation.ts), reported line 84.
-        - **Explanation:** “Error typed” refers to a type the TypeScript analyzer could not resolve correctly; it does not itself mean the application is returning a JavaScript exception. An unresolved Decimal import can propagate through arithmetic expressions and produce additional warnings at their return sites.
-        - **Justification / current status:** The local compiler accepts the Decimal calculation, making a difference in analysis inputs worth investigating before changing working arithmetic. This is not proof that the warning is a false positive: compiler success and lint-rule compliance are different checks.
-        - **Required follow-up:** Compare the types inferred locally and in Codacy after confirming the generated client is available. Retain the calculation unless the resolved types or behavior demonstrate an actual defect.
-
-    2. **Issue: Test fixtures and HTTP helpers have unresolved inferred return types.**
-        - **Location in Git:** [fixtures.ts](../backend/tests/helpers/fixtures.ts), reported lines 32, 41, 66, 67, 71, 101, 104, and 113; [authApi.test.ts](../backend/tests/mock/authApi.test.ts), line 33; [friendsApi.test.ts](../backend/tests/mock/friendsApi.test.ts), lines 35-37, 44-46, and 86; [marketApi.test.ts](../backend/tests/mock/marketApi.test.ts), lines 45-47; [portfolioApi.test.ts](../backend/tests/mock/portfolioApi.test.ts), lines 9 and 60; [tradesApi.test.ts](../backend/tests/mock/tradesApi.test.ts), lines 10, 67, 68, and 160; [auth.test.ts](../backend/tests/no-mock/auth.test.ts), lines 9 and 36; [friends.test.ts](../backend/tests/no-mock/friends.test.ts), lines 27-30 and 32-34.
-        - **Explanation:** These helpers depend on generated Prisma types or third-party test-library types. Missing declarations can propagate through constructor calls, database operations, and Supertest request helpers, causing several warnings from one unresolved dependency.
-        - **Justification / current status:** A shared resolution problem is plausible, but each dependency must be checked. The presence of many similar warnings is not sufficient grounds to dismiss them. Adding return annotations alone would not repair an unresolved underlying dependency.
-        - **Required follow-up:** Confirm Prisma, Jest, Supertest, and their relevant declaration packages are available to the analyzer and that the test files use the intended compiler configuration. Correct remaining helper signatures where genuine unsafe types persist.
-
-- **Code Pattern: Unsafe return of an `any` typed value.**
-
-    1. **Issue: Backend database-derived results are inferred as `any`.**
-        - **Location in Git:** [favorites.ts](../backend/src/routes/favorites.ts), reported line 22; [friends.ts](../backend/src/routes/friends.ts), line 35; [portfolio.ts](../backend/src/routes/portfolio.ts), line 31; [trades.ts](../backend/src/routes/trades.ts), line 113.
-        - **Explanation:** If Prisma query results are unresolved, values returned from callbacks or database operations may also become `any`. These warnings concern the loss of static guarantees; they do not alone demonstrate incorrect runtime responses.
-        - **Justification / current status:** Check generated query-result types before altering the route logic. If values remain `any` after type resolution is corrected, explicit result types or validation at the relevant boundary may be needed.
-        - **Required follow-up:** Recheck the actual return expressions with complete Prisma types. Do not use assertions that merely conceal an unsafe value.
-
-    2. **Issue: Test mock factories return values with insufficient type information.**
-        - **Location in Git:** [authApi.test.ts](../backend/tests/mock/authApi.test.ts), reported lines 15 and 19; [friendsApi.test.ts](../backend/tests/mock/friendsApi.test.ts), line 14; [portfolioApi.test.ts](../backend/tests/mock/portfolioApi.test.ts), line 20.
-        - **Explanation:** Mock factories and untyped module-loading helpers can genuinely introduce `any`, even when all dependencies resolve. These warnings therefore need separate treatment from the suspected missing-Prisma-type warnings.
-        - **Justification / current status:** These findings remain open. Successful test execution does not establish that mock definitions are type-safe, and there is insufficient evidence to label these reports false positives.
-        - **Required follow-up:** Where confirmed, provide the actual module type to helpers such as `jest.requireActual` and type mock functions against the interfaces they replace. Preserve test assertions and behavior while improving typing.
-
-- **Code Pattern: Unsafe argument of type `any` assigned to a parameter of type `Iterable<string>`.**
-
-    1. **Issue: The leaderboard price lookup receives a collection whose element types are unresolved.**
-        - **Location in Git:** [friends.ts](../backend/src/routes/friends.ts), reported line 34.
-        - **Explanation:** The price loader expects ticker strings. If the database-derived collection is inferred as `any`, the analyzer cannot verify that it meets that contract.
-        - **Justification / current status:** Inspect the upstream Prisma result first. Casting the collection to `string[]` without resolving or validating its source would hide the warning rather than establish correctness.
-        - **Required follow-up:** Confirm that the query and mapping infer ticker strings once generated types are available. If the source is genuinely untyped, add appropriate typing or validation at that source.
-
-- **Code Pattern: Unsafe member access on an `any` value (reported investigation category).**
-
-    1. **Issue: Properties accessed through values with missing or unsafe types cannot be checked.**
-        - **Location in Git:** No specific member-access diagnostic location was included in the pasted warning list; obtain the exact Codacy finding before assigning it to a file.
-        - **Explanation:** Missing generated types can cause this warning, but so can genuinely untyped objects. The broader investigation mentions this category without enough information to diagnose an individual occurrence.
-        - **Justification / current status:** Unverified; no suppression or application-level change is justified for an unidentified occurrence.
-        - **Required follow-up:** Record the file, expression, and analyzed commit, then determine whether the value originates from a missing dependency type or an actual untyped boundary.
-
-**Shared investigation evidence and resolution plan**
-
-The [typescript-eslint troubleshooting guidance](https://typescript-eslint.io/troubleshooting/typed-linting/)
-explains that missing type information or mismatches between TypeScript projects
-can produce misleading `any` and `no-unsafe-*` reports. In particular, excluded
-type declarations can resolve to `any`. It recommends aligning the compiler
-versions, options, and included files used by the editor, compiler, and linter.
-
-The repository's ESLint configuration selects `./backend/tsconfig.json`.
-Verification should confirm that Codacy actually uses that configuration from
-the expected project root, with the installed dependency declarations and
-generated Prisma Client available. The local typecheck passed, but Codacy's
-effective configuration and filesystem have not been inspected.
-
-The supplied investigation states that GitHub Actions runs `npx prisma generate`
-before typechecking. No workflow files were present under `.github/workflows`
-in this checkout, so that statement still needs confirmation from the relevant
-workflow or run log. Even if verified, generation in GitHub Actions would not
-by itself prove that a separate Codacy analysis has the generated files.
-
-**Disposition:** Keep these warnings open pending environment verification.
-Do not disable the rules, introduce `any` casts, or commit generated files solely
-to remove the findings. After resolving any analysis-environment discrepancy,
-rerun Codacy and fix genuine remaining type issues. Record the analyzed commit,
-configuration, and resulting findings before marking individual issues resolved.
+- ...
 
 ---
 
@@ -145,16 +50,12 @@ configuration, and resulting findings before marking individual issues resolved.
 
 ### 3.1. Review You Performed
 
-- **Peer group reviewed:** Excavator ([repository](https://github.com/ubc-cpen-321-excavator/excavator)).
-- **Reviewing group:** TradeOff.
-- **Reviewed branch and commit:** `main`, `a5517413ec51e5eafc0b7b469840a4a5b143b3a7`.
-- **Report date:** November 17, 2026.
-- **Date the artifacts were exchanged:** Not recorded in the supplied report.
-- **Review report:** [CP3_Excavator_Review.pdf](reviews/CP3_Excavator_Review.pdf).
-
-The scores and findings below transcribe the submitted report. They concern
-Excavator, not TradeOff's own Codacy analysis in section 2. References to peer
-source files and line numbers refer to the reviewed version.
+- **Peer group reviewed:** [Excavator](https://github.com/ubc-cpen-321-excavator/excavator)
+- **Reviewing group:** TradeOff
+- **Reviewed branch and commit:** `a5517413ec51e5eafc0b7b469840a4a5b143b3a7 (main)`
+- **Report date:** November 17th 2026
+- **Date the artifacts were exchanged:** November 12th 2026
+- **Review report:** [CP3_Excavator_Review.pdf](res/CP3_Excavator_Review.pdf)
 
 | Section | Item | Score |
 | --- | --- | --- |
@@ -168,7 +69,7 @@ source files and line numbers refer to the reviewed version.
 | Automated code review | Codacy runs with the required setup | 10/10 |
 | Automated code review | Remaining Codacy issues are well-justified | 10/10 |
 
-#### Manual code review findings
+**Findings include**
 
 - In `GemRepositoryImpl.kt`, the argument around line 49 does not affect the
   resulting API request.
@@ -181,9 +82,6 @@ source files and line numbers refer to the reviewed version.
   details, and application rules. The report recommends separating these
   responsibilities in accordance with the Single Responsibility Principle and
   separation of concerns.
-
-#### Manual test and automated review findings
-
 - Test folders are well organized, and individual test names are descriptive.
 - Some steps in Excavator's `Testing.md` do not match its implemented features;
   the report identifies a leftover “buy milk” to-do example.
@@ -197,14 +95,11 @@ source files and line numbers refer to the reviewed version.
 - Both automated-review items receive 10/10 in the PDF; it provides no further
   item-specific explanation for those scores.
 
-#### Major fault: concurrent rating submissions overwrite the correct GemScore
+**Major fault reported**
 
-**Severity: High.** Two users can successfully rate the same gem concurrently,
-but its stored rating count, average, and GemScore can become incorrect. This
-violates the requirement that users' ratings be incorporated into the score
-and that the score be recomputed after submission.
+**Description:** ***concurrent rating submissions overwrite the correct GemScore***. Saving the rating, recounting the ratings, and applying the score are separate operations around lines 65-68 of the rating service. The gem service saves the score around lines 898-900 without a version check preventing an older calculation from replacing a newer one. The API reports success while storing an incorrect gem summary, potentially showing users misleading scores for a central application feature.
 
-**Reproduction described in the report:** A reviewer-authored regression test
+**Reproduction:** A reviewer-authored regression test
 sends authenticated requests through the backend API using a real temporary
 MongoDB database and controls the timing of the updates:
 
@@ -224,58 +119,63 @@ MongoDB database and controls the timing of the updates:
 | Gem average rating | 3 | 5 |
 | GemScore | 66 | 68.4 |
 
-**Suspected cause recorded in the report:** Saving the rating, recounting the
-ratings, and applying the score are separate operations around lines 65-68 of
-the rating service. The gem service saves the score around lines 898-900 without
-a version check preventing an older calculation from replacing a newer one.
-The PDF uses inconsistent singular/plural service filenames; consult its code
-screenshots for the exact references rather than treating those names as
-verified repository links.
+**Screenshots:**
 
-**Impact:** The API reports success while storing an incorrect gem summary,
-potentially showing users misleading scores for a central application feature.
+![1st evidence from page 4 of the submitted review](images/excavator-review-evidence-1.png)
 
-**Evidence:** Pages 3-5 of the [original report](reviews/CP3_Excavator_Review.pdf)
-contain the reproduction, expected/actual results, screenshots, and severity
-assessment. This documentation update records that evidence; it does not claim
-a new reproduction run.
+![2nd evidence from page 4 of the submitted review](images/excavator-review-evidence-2.png)
 
-![Evidence from page 4 of the submitted review](images/excavator-review-evidence-1.png)
+![3rd evidence from page 4 of the submitted review](images/excavator-review-evidence-3.png)
 
-![Evidence from page 4 of the submitted review](images/excavator-review-evidence-2.png)
-
-![Evidence from page 4 of the submitted review](images/excavator-review-evidence-3.png)
+**Severity: High.** Two users can successfully rate the same gem concurrently,
+but its stored rating count, average, and GemScore can become incorrect. This
+violates the requirement that users' ratings be incorporated into the score
+and that the score be recomputed after submission.
 
 ### 3.2. Review You Received
 
-- **Reviewing group:** [WRITE_HERE]
-- **Commit SHA that was reviewed:** `[Insert Commit SHA here]`
-- **Review report received:** [`<CP#>_<YourGroupName>_Review.pdf`](#)
+- **Reviewing group:** Excavator
+- **Commit SHA that was reviewed:** `7ee336bea9c67146034e78bde72eb18ff6143139 (main)`
+- **Review report received:** [draft_Code_Review_TradeOff.pdf](res/draft_Code_Review_TradeOff.pdf)
 
 | **Section**          | **Item**                                                                                                                                             | **Score** |
 | -------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- | --------- |
-| Manual code review   | Code is maintainable, efficient, handles error cases well                                                                                               | x/10      |
-| Manual test review   | Tests are complete, errors and edge cases are thoroughly tested, correct assertions are used                                                            | x/10      |
-| Manual test review   | Test code is maintainable and well-structured                                                                                                          | x/10      |
-| Manual test review   | Test implementation matches the requirements and design                                                                                                | x/10      |
-| Manual test review   | Non-functional requirements are tested well                                                                                                            | x/10      |
-| Manual test review   | Tests achieve high coverage and cases of < 100% coverage are well-justified                                                                            | x/10      |
-| Manual test review   | All back-end tests can be run automatically                                                                                                            | x/10      |
-| Automated code review| Codacy runs with the required setup                                                                                                                    | x/10      |
-| Automated code review| All remaining Codacy issues are well-justified                                                                                                          | x/10      |
+| Manual code review   | Code is maintainable, efficient, handles error cases well                                                                                               | 6/10      |
+| Manual test review   | Tests are complete, errors and edge cases are thoroughly tested, correct assertions are used                                                            | 6/10      |
+| Manual test review   | Test code is maintainable and well-structured                                                                                                          | 7/10      |
+| Manual test review   | Test implementation matches the requirements and design                                                                                                | 5/10      |
+| Manual test review   | Non-functional requirements are tested well                                                                                                            | 1/10      |
+| Manual test review   | Tests achieve high coverage and cases of < 100% coverage are well-justified                                                                            | 3/10      |
+| Manual test review   | All back-end tests can be run automatically                                                                                                            | 2/10      |
+| Automated code review| Codacy runs with the required setup                                                                                                                    | 7/10      |
+| Automated code review| All remaining Codacy issues are well-justified                                                                                                          | 2/10      |
 
 **Major fault reported against your project**
 
-- **Description:** ...
-- **Severity:** ...
+- **Description:** ***pending limit orders never execute.*** A normal ("market") order buys or sells right now at the current price. A limit order says "buy only if the price drops to $X" (or "sell only if it rises to $X"). If the price isn't there yet, the order waits as Pending, and for a buy the app sets the cash aside so it can't be spent twice. *A waiting limit order never goes through*. The price can pass the user's limit and the order stays Pending forever. The cash set aside for it stays locked until the user remembers to cancel the order by hand.
+
+- **Severity: High**. Limit orders are a core part of TradeOff's own main use case 2 (Buy Stocks), which promises that a pending order "can be completed or cancelled later". In practice it can only be cancelled. Selling with a limit is broken the same way.
 
 ### 3.3. Actions Taken in Response to the Review
 
 | **Finding** | **Action Taken** | **Commit / Location in Git** |
-| ----------- | ---------------- | ---------------------------- |
-| ...         | ...              | [`src/...`](#)               |
-| ...         | ...              | ...                          |
-
-- **Findings not acted on.** For each finding you decided not to address, give the reason:
-    1. **Finding:** ...
-        - **Justification:** ...
+| --- | --- | --- |
+| Pending limit orders never execute. | Started the limit-order worker during server startup, added shutdown handling and worker tests. | [`index.ts`](../backend/src/index.ts), [`limitWorker.ts`](../backend/src/trading/limitWorker.ts), [`limitWorker.test.ts`](../backend/tests/no-mock/limitWorker.test.ts) |
+| Inconsistent Portfolio and Leaderboard valuations for reserved cash. | Centralized server-side valuation, accounting for available cash, reserved cash and holdings. | [`valuation.ts`](../backend/src/market/valuation.ts), [`portfolio.ts`](../backend/src/routes/portfolio.ts), [`friends.ts`](../backend/src/routes/friends.ts) |
+| Developer shortcuts bypass Google authentication. | Removed authentication bypasses and added token verification tests. | [`service.ts`](../backend/src/auth/service.ts), [`googleVerify.test.ts`](../backend/tests/mock/googleVerify.test.ts) |
+| Trading route type errors prevent compilation and test execution. | Separated order input validation and trading logic into dedicated modules. | [`orderInput.ts`](../backend/src/trading/orderInput.ts), [`service.ts`](../backend/src/trading/service.ts), [`trades.ts`](../backend/src/routes/trades.ts) |
+| Starting balance is hard-coded repeatedly. | Centralized the starting balance in named backend and frontend constants. | [`trading.ts`](../backend/src/config/trading.ts), [`TradingDefaults.kt`](../frontend/app/src/main/java/com/example/cpen321application/TradingDefaults.kt) |
+| Duplicated authentication and network error handling. | Consolidated authentication middleware and reusable network error handling. | [`4dc1742`](https://github.com/juliselormey/cpen321-TradeOff/commit/4dc1742), [`4caf31b`](https://github.com/juliselormey/cpen321-TradeOff/commit/4caf31b) |
+| MainActivity, TradeScreen and PortfolioScreen are excessively long. | Split files into smaller composables, state holders and supporting modules. | [`4caf31b`](https://github.com/juliselormey/cpen321-TradeOff/commit/4caf31b) |
+| Raw JSON errors are displayed to users. | Introduced readable error messages and removed debugging UI. | [`b20f787`](https://github.com/juliselormey/cpen321-TradeOff/commit/b20f787) |
+| Sell validation ignores reserved shares; market orders send unnecessary prices. | Used available shares for validation and restricted limit prices to limit orders. | [`TradeState.kt`](../frontend/app/src/main/java/com/example/cpen321application/ui/trade/TradeState.kt) |
+| Missing market prices are silently replaced with purchase prices. | Removed frontend valuation fallbacks, rejected stale prices and indicated unavailable valuations. | [`33f3db4`](https://github.com/juliselormey/cpen321-TradeOff/commit/33f3db4), [`valuation.ts`](../backend/src/market/valuation.ts) |
+| ESLint safety checks are suppressed. | Removed suppression directives, refactored affected code and restored the course ESLint configuration. | [`service.ts`](../backend/src/auth/service.ts), [`e49ed4c`](https://github.com/juliselormey/cpen321-TradeOff/commit/e49ed4c) |
+| Inconsistent profile API paths. | Consolidated profile operations under the authentication API. | [`4bc3e25`](https://github.com/juliselormey/cpen321-TradeOff/commit/4bc3e25), [`app.ts`](../backend/src/app.ts) |
+| Insufficient backend API and edge-case testing. | Expanded mocked, non-mocked and unit tests across backend features and failure scenarios. | [`backend/tests/`](../backend/tests/), [`87760fd`](https://github.com/juliselormey/cpen321-TradeOff/commit/87760fd), [`5a40ed5`](https://github.com/juliselormey/cpen321-TradeOff/commit/5a40ed5) |
+| Duplicated test setup and missing unit tests. | Added shared fixtures, mocks, setup helpers and unit tests. | [`helpers/`](../backend/tests/helpers/), [`unit/`](../backend/tests/unit/) |
+| E2E tests cover only Market using a stand-in backend. | Expanded E2E tests to Market, Trading and Portfolio using the application backend. | [`a4d69aa`](https://github.com/juliselormey/cpen321-TradeOff/commit/a4d69aa), [`77d555d`](https://github.com/juliselormey/cpen321-TradeOff/commit/77d555d) |
+| Missing NFR tests. | Added automated response-time, concurrent-load and provider-recovery tests. | [`33f3db4`](https://github.com/juliselormey/cpen321-TradeOff/commit/33f3db4), [`7a23fe2`](https://github.com/juliselormey/cpen321-TradeOff/commit/7a23fe2), [`nfr/`](../backend/tests/nfr/) |
+| Low test coverage and inclusion of generated code. | Expanded coverage, excluded generated Prisma code and added combined coverage commands. | [`jest.config.js`](../backend/jest.config.js), [`package.json`](../backend/package.json), [`b3b6645`](https://github.com/juliselormey/cpen321-TradeOff/commit/b3b6645) |
+| Missing automated backend testing through CI. | Added GitHub Actions for database preparation, Prisma generation and backend testing. | [`7e2fe4c`](https://github.com/juliselormey/cpen321-TradeOff/commit/7e2fe4c), [`91bcd96`](https://github.com/juliselormey/cpen321-TradeOff/commit/91bcd96), [`backend.yml`](../.github/workflows/backend.yml) |
+| Missing test database configuration and setup instructions. | Added test environment templates, isolated database instructions and shared environment initialization. | [`.env.test.example`](../backend/.env.test.example), [`setupEnv.ts`](../backend/tests/setupEnv.ts), [`Testing.md`](Testing.md) |

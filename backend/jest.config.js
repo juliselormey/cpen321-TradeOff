@@ -2,7 +2,7 @@ module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
   transform: {
-    '^.+\\.ts$': ['ts-jest', { tsconfig: { module: 'commonjs' } }],
+    '^.+\\.ts$': ['ts-jest', { tsconfig: { module: 'commonjs', sourceMap: true } }],
   },
   // Prisma's generated TypeScript uses .js extensions for NodeNext imports.
   moduleNameMapper: { '^(\\.{1,2}/.*)\\.js$': '$1' },

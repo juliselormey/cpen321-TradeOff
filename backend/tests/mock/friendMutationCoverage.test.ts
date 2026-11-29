@@ -49,3 +49,15 @@ it('still succeeds if the participant lookup is absent or notification lookup fa
   expect(log).toHaveBeenCalledWith('Friend request notification failed', expect.any(Error));
   log.mockRestore();
 });
+
+it('does not send an acceptance notification when the accepted friendship cannot be loaded', async () => {
+  m(db.friendship.findFirst).mockResolvedValue({ senderId: 'sender', recipientId: 'recipient' });
+  m(db.friendship.updateMany).mockResolvedValue({ count: 1 });
+  m(db.friendship.findUnique).mockResolvedValue(null);
+
+  await request(app).post('/api/friends/requests/request-id/accept')
+    .set('Authorization', token()).expect(204);
+  await new Promise<void>(resolve => setImmediate(resolve));
+
+  expect(notifyUser).not.toHaveBeenCalled();
+});

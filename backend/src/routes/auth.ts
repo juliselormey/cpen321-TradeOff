@@ -14,7 +14,14 @@ authRouter.post("/google", asyncHandler(async (req, res) => {
     let google: Awaited<ReturnType<typeof verifyGoogleToken>>;
     try {
         google = await verifyGoogleToken(idToken);
-    } catch {
+    } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        console.error("[Google Auth] Verification failed:", {
+            name: error instanceof Error ? error.name : "Unknown",
+            message: message
+                .replaceAll(idToken, "[redacted]")
+                .replace(/\b[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\b/g, "[redacted token]"),
+        });
         res.status(401).json({ error: "Invalid Google Token" });
         return;
     }

@@ -40,10 +40,37 @@ export async function findOrCreateUser(google: {
 }
 
 export async function verifyGoogleToken(idToken: string) {
-    const ticket = await client.verifyIdToken({ idToken, audience: GOOGLE_CLIENT_ID });
+    const parts = idToken.split(".");
+    const encodedClaims = parts[1];
+    if (parts.length !== 3 || !encodedClaims) throw new Error("Malformed Google ID token");
+
+    const claims = JSON.parse(Buffer.from(encodedClaims, "base64url").toString("utf8")) as {
+        aud?: unknown;
+        iss?: unknown;
+        iat?: unknown;
+        exp?: unknown;
+    };
+    const tokenAudience = typeof claims.aud === "string" ? claims.aud : null;
+    console.log("[Google Auth] Token diagnostics:", {
+        tokenAudience,
+        expectedAudience: GOOGLE_CLIENT_ID,
+        audienceMatches: tokenAudience === GOOGLE_CLIENT_ID,
+        issuer: typeof claims.iss === "string" ? claims.iss : null,
+        issuedAt: typeof claims.iat === "number" ? claims.iat : null,
+        expiresAt: typeof claims.exp === "number" ? claims.exp : null,
+    });
+
+    const ticket = await client.verifyIdToken({
+        idToken,
+        audience: GOOGLE_CLIENT_ID,
+    });
     const payload = ticket.getPayload();
     if (!payload?.sub || !payload.email) throw new Error("Invalid Google Token");
-    return { googleSub: payload.sub, email: payload.email, name: payload.name };
+    return {
+        googleSub: payload.sub,
+        email: payload.email,
+        name: payload.name,
+    };
 }
 
 export function issueAccessToken(userId: string) {

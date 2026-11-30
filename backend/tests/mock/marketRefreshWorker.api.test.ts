@@ -3,9 +3,9 @@ import { startMarketRefresh } from '../../src/market/refreshWorker';
 import { marketService, MarketService } from '../../src/market/service';
 
 function deferred() {
-  let resolve!: () => void;
-  const promise = new Promise<void>((resolvePromise) => { resolve = resolvePromise; });
-  return { promise, resolve };
+  let resolveDeferred!: () => void;
+  const promise = new Promise<void>((resolve) => { resolveDeferred = resolve; });
+  return { promise, resolve: resolveDeferred };
 }
 
 describe('Mocked API: shared market refresh worker', () => {

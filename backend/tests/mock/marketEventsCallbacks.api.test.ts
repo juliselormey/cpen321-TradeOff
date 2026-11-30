@@ -29,11 +29,11 @@ jest.mock('ws', () => {
   return { WebSocket: FakeWebSocket, WebSocketServer: FakeWebSocketServer };
 });
 
-const wsMock = jest.requireMock('ws') as {
+const wsMock: {
   WebSocket: { last: { readyState: number; bufferedAmount: number; handlers: Map<string, (...args: never[]) => void>;
     send: jest.Mock; terminate: jest.Mock; ping: jest.Mock } };
   WebSocketServer: { last: { clients: Set<unknown>; close: jest.Mock } };
-};
+} = jest.requireMock('ws');
 
 function setup() {
   const server = new EventEmitter() as Server;

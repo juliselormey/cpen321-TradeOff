@@ -5,7 +5,7 @@ import { OrderError, fillOrder, getServerPrice, runSerializable } from '../../sr
 
 // Mocked: settlement under failures (no usable price, write conflicts, lost races, corrupted rows).
 // Successful fills are covered against MySQL in the unmocked suite.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/market/service', () => ({ marketService: { getStock: jest.fn() } }));
 
 const m = (f: unknown) => f as jest.Mock;
@@ -34,24 +34,24 @@ describe('Mocked: runSerializable write conflicts', () => {
   const conflict = { code: 'P2034' };
   it('SET-3 retries a conflict until it clears', async () => {
     m(db.$transaction).mockRejectedValueOnce(conflict).mockRejectedValueOnce(conflict).mockResolvedValueOnce('done');
-    await expect(runSerializable(async () => 'unused')).resolves.toBe('done');
+    await expect(runSerializable(() => Promise.resolve('unused'))).resolves.toBe('done');
     expect(db.$transaction).toHaveBeenCalledTimes(3);
     expect(m(db.$transaction).mock.calls[0][1]).toEqual({ isolationLevel: Prisma.TransactionIsolationLevel.Serializable });
   });
   it('SET-4 gives up after the allowed attempts', async () => {
     m(db.$transaction).mockRejectedValue(conflict);
-    await expect(runSerializable(async () => 'x')).rejects.toBe(conflict);
+    await expect(runSerializable(() => Promise.resolve('x'))).rejects.toBe(conflict);
     expect(db.$transaction).toHaveBeenCalledTimes(10);
   });
   it('SET-5 honours a custom attempt count', async () => {
     m(db.$transaction).mockRejectedValue(conflict);
-    await expect(runSerializable(async () => 'x', 1)).rejects.toBe(conflict);
+    await expect(runSerializable(() => Promise.resolve('x'), 1)).rejects.toBe(conflict);
     expect(db.$transaction).toHaveBeenCalledTimes(1);
   });
   it('SET-6 never retries other errors', async () => {
     const boom = new Error('boom');
     m(db.$transaction).mockRejectedValue(boom);
-    await expect(runSerializable(async () => 'x')).rejects.toBe(boom);
+    await expect(runSerializable(() => Promise.resolve('x'))).rejects.toBe(boom);
     expect(db.$transaction).toHaveBeenCalledTimes(1);
   });
 });

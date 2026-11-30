@@ -6,7 +6,7 @@ import { expectError } from '../helpers/testkit';
 
 // Mocked: Google is external (verifier), and the database is made to fail.
 // Sign-in behaviour against a real database lives in unmocked/authGoogle.test.ts.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/auth/service', () => ({
   ...jest.requireActual('../../src/auth/service'),
   verifyGoogleToken: jest.fn(),

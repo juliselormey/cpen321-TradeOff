@@ -40,11 +40,11 @@ export async function processPendingLimitOrders() {
                     });
                     if (filled) {
                         filledCount++;
-                        void notifyUser(
+                        notifyUser(
                             order.userId,
                             "Limit order filled",
                             `Your ${order.side.toLowerCase()} order for ${order.ticker} has been filled.`,
-                        );
+                        ).catch((error: unknown) => { console.error("Limit order notification failed", error); });
                     }
                 } catch (err) {
                     console.error(`Fill failed for order ${order.id}`, err); // next tick retries
@@ -64,8 +64,9 @@ let workerInterval: NodeJS.Timeout | null = null;
 
 export function startLimitOrderWorker(intervalMs = 10000): void {
     if (workerInterval) return;
-    // processPendingLimitOrders handles its own errors and never rejects.
-    workerInterval = setInterval(() => void processPendingLimitOrders(), intervalMs);
+    workerInterval = setInterval(() => {
+        processPendingLimitOrders().catch((error: unknown) => { console.error("Limit order worker failed", error); });
+    }, intervalMs);
 }
 
 export function stopLimitOrderWorker(): void {

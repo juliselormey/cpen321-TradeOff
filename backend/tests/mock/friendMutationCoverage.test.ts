@@ -4,7 +4,7 @@ import { createApp } from '../../src/app';
 import { db } from '../../src/prisma/db';
 import { notifyUser } from '../../src/firebase/notifier';
 
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/firebase/notifier', () => ({ notifyUser: jest.fn() }));
 
 const app = createApp();

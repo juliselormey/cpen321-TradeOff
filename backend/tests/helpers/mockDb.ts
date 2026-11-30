@@ -3,7 +3,7 @@
  * Used only by the mocked suite, for failure injection (database down, write conflicts).
  * Real database behaviour is covered against MySQL in the unmocked suite.
  *
- * Usage: jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+ * Load this factory with typed jest.requireActual inside jest.mock so Jest's hoisting stays intact.
  */
 export function mockDbModule() {
   const cache = new Map<string, unknown>();

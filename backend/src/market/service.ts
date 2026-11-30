@@ -58,7 +58,7 @@ export class MarketService {
     private readonly now: () => number = () => Date.now(),
   ) {}
 
-  async getStocks(): Promise<MarketStock[]> {
+  getStocks(): Promise<MarketStock[]> {
     return Promise.all(STOCK_CATALOG.map(stock => this.getStock(stock.ticker)));
   }
 
@@ -172,7 +172,8 @@ export class MarketService {
       try {
         results = new Map(Object.entries(await fetch(due.map(([symbol]) => symbol))));
       } catch (error: unknown) {
-        await Promise.all(due.map(([, entry]) => this.load(entry, ttl, async () => { throw error; })));
+        const failure = error instanceof Error ? error : new Error('Market provider request failed', { cause: error });
+        await Promise.all(due.map(([, entry]) => this.load(entry, ttl, () => Promise.reject(failure))));
         return;
       }
       await Promise.all(due.map(([symbol, entry]) => this.load(entry, ttl, () => {

@@ -42,7 +42,7 @@ async function authenticate(req: Request, res: Response, next: NextFunction): Pr
 }
 
 export const requireAuth: RequestHandler = (req, res, next) => {
-    authenticate(req, res, next).catch((error: unknown) => next(error ?? new Error("Authentication rejected without an error value")));
+    authenticate(req, res, next).catch((error: unknown) => { next(error ?? new Error("Authentication rejected without an error value")); });
 };
 
 /** Require the identity already established by authentication middleware. */
@@ -61,6 +61,6 @@ export const authenticatedHandler = (
         const userId = req.userId;
         if (!userId) { next(new Error("Authenticated request has no user ID")); return; }
         handler(Object.assign(req, { userId }), res).catch((error: unknown) =>
-            next(error ?? new Error("Authenticated handler rejected without an error value")));
-    }).catch((error: unknown) => next(error ?? new Error("Authentication rejected without an error value")));
+            { next(error ?? new Error("Authenticated handler rejected without an error value")); });
+    }).catch((error: unknown) => { next(error ?? new Error("Authentication rejected without an error value")); });
 };

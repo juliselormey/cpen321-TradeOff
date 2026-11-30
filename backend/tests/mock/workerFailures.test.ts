@@ -6,7 +6,7 @@ import { notifyUser } from '../../src/firebase/notifier';
 
 // Mocked: the limit order worker under failures (database errors, price outages, lost races).
 // Matching, fills and notifications on the happy path are covered against MySQL in the unmocked suite.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/trading/settlement', () => ({ getServerPrice: jest.fn(), fillOrder: jest.fn() }));
 jest.mock('../../src/firebase/notifier', () => ({ notifyUser: jest.fn() }));
 
@@ -53,10 +53,10 @@ describe('Mocked: limit order worker failures', () => {
 
   it('LWF-4 a ticker with no price is skipped; other tickers still fill; each ticker is priced once', async () => {
     orders.mockResolvedValue([make({ id: 'a1' }), make({ id: 'a2' }), make({ id: 'm1', ticker: 'MSFT' })]);
-    price.mockImplementation(async (ticker) => {
+    price.mockImplementation((ticker) => Promise.resolve().then(() => {
       if (ticker === 'AAPL') throw new Error('Price unavailable');
       return dec(90);
-    });
+    }));
     transaction.mockResolvedValue(true);
     await expect(processPendingLimitOrders()).resolves.toEqual({ processedCount: 3, filledCount: 1 });
     expect(price).toHaveBeenCalledTimes(2);

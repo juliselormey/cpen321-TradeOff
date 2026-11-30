@@ -10,13 +10,13 @@ import { MarketProviderError } from '../../src/market/types';
 jest.mock('../../src/prisma/db', () => ({ db: {} }));
 
 function fixture() {
-  const fetchQuotes = jest.fn().mockImplementation(async (symbols: string[]) => Object.fromEntries(
+  const fetchQuotes = jest.fn().mockImplementation((symbols: string[]) => Promise.resolve().then(() => Object.fromEntries(
     symbols.map(symbol => [symbol, { price: 200, change: 2, percentageChange: 1,
       quoteAsOf: new Date().toISOString() }]),
-  ));
-  const fetchHistories = jest.fn().mockImplementation(async (symbols: string[]) => Object.fromEntries(
+  )));
+  const fetchHistories = jest.fn().mockImplementation((symbols: string[]) => Promise.resolve().then(() => Object.fromEntries(
     symbols.map(symbol => [symbol, [{ price: 198, timestamp: '2026-11-01T00:00:00Z' }]]),
-  ));
+  )));
   const service = new MarketService({ fetchQuotes, fetchHistories, fetchQuote: jest.fn(), fetchHistory: jest.fn() }, () => Date.now());
   return { service, fetchQuotes, fetchHistories };
 }
@@ -85,17 +85,17 @@ describe('Market WebSocket', () => {
 
   afterEach(async () => {
     const closed = clients.filter(client => client.readyState !== WebSocket.CLOSED)
-      .map(client => new Promise<void>(resolve => client.once('close', () => resolve())));
+      .map(client => new Promise<void>(resolve => client.once('close', () => { resolve(); })));
     for (const client of clients.splice(0)) client.terminate();
     stop();
     stopFriends();
     await Promise.all(closed);
-    await new Promise<void>(resolve => server.close(() => resolve()));
+    await new Promise<void>(resolve => server.close(() => { resolve(); }));
   });
 
   function next(socket: WebSocket): Promise<{ type: string; revision: number; stocks: { ticker: string; currentPrice: string | null; status: string }[] }> {
     return new Promise((resolve, reject) => {
-      socket.once('message', data => resolve(JSON.parse(String(data))));
+      socket.once('message', data => { resolve(JSON.parse(String(data))); });
       socket.once('error', reject);
     });
   }

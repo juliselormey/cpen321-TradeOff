@@ -1,13 +1,13 @@
 import { getFirebaseMessaging } from "./firebase";
 import { db } from "../prisma/db";
 
-export async function sendNotification(
+export function sendNotification(
     installationId: string,
     title: string,
     body: string,
     userId: string
 ): Promise<string> {
-    return getFirebaseMessaging().send({
+    return Promise.resolve().then(() => getFirebaseMessaging().send({
         fid: installationId,
         data: {
             title,
@@ -17,7 +17,7 @@ export async function sendNotification(
         android: {
             priority: "high",
         },
-    });
+    }));
 }
 
 export async function notifyUser(

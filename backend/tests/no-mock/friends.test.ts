@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import { requestByMethod } from '../helpers/httpRequest';
 import request from 'supertest';
 import type { Express } from 'express';
@@ -169,7 +170,7 @@ describe('Unmocked API: friends authentication and input validation', () => {
   });
   it('SOC-N16 the target username is trimmed and case-insensitive; the response shows both profiles', async () => {
     const b = await db.user.findUniqueOrThrow({ where: { id: B }, select: { username: true } });
-    const res = await as(A).post('/api/friends/requests', { username: `  ${(b.username as string).toUpperCase()}  ` });
+    const res = await as(A).post('/api/friends/requests', { username: `  ${requireValue(b.username, 'friend username').toUpperCase()}  ` });
     expect(res.status).toBe(201);
     expect(res.body.request).toEqual(expect.objectContaining({ status: 'PENDING', senderId: A, recipientId: B }));
     expect(res.body.request.sender.id).toBe(A);
@@ -207,8 +208,8 @@ describe('Unmocked API: who may change a friendship', () => {
   });
   it('SOC-N21 the friends list shows only the other user’s public profile, from either side', async () => {
     await befriend(A, B);
-    for (const [viewer, other] of [[A, B], [B, A]]) {
-      const user = (await as(viewer as string).get('/api/friends')).body.friends[0].user;
+    for (const [viewer, other] of [[A, B], [B, A]] as const) {
+      const user = (await as(viewer).get('/api/friends')).body.friends[0].user;
       expect(user.id).toBe(other);
       expect(Object.keys(user).sort()).toEqual(['avatarUrl', 'displayName', 'id', 'username']);
     }

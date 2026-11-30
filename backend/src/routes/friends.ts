@@ -124,11 +124,11 @@ friendsRouter.post("/requests", asyncHandler(async (req, res) => {
         }, include: profiles });
         publishFriendsChanged([userId, recipient.id]);
         res.status(201).json({ request: friendship });
-        void notifyUser(
+        notifyUser(
             recipient.id,
             "New friend request",
             `${friendship.sender.displayName} sent you a friend request.`,
-        );
+        ).catch((error: unknown) => { console.error("Friend request notification failed", error); });
     } catch (error: unknown) {
         // The database constraint also protects simultaneous reciprocal requests.
         if (hasErrorCode(error, "P2002")) {
@@ -185,7 +185,7 @@ friendsRouter.post("/requests/:id/accept", asyncHandler(async (req, res) => {
             where: { id: friendshipId, recipientId: userId, status: "PENDING" },
             data: { status: "ACCEPTED" },
         }));
-    if (id) void notifyAccepted(id);
+    if (id) notifyAccepted(id).catch((error: unknown) => { console.error("Friend acceptance notification failed", error); });
 }));
 
 friendsRouter.delete("/requests/:id", asyncHandler(async (req, res) => {

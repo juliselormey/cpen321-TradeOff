@@ -4,7 +4,7 @@ import { Prisma } from '../../src/generated/prisma/client';
 import { createApp } from '../../src/app';
 import { db } from '../../src/prisma/db';
 
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 
 const app = createApp();
 const secret = 'friends-leaderboard-coverage-secret';

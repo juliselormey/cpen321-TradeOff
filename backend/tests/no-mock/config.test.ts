@@ -12,7 +12,7 @@ function load(vars: Record<string, string | undefined> = {}): EnvModule {
     Object.entries({ ...process.env, ...vars }).filter(([, value]) => value !== undefined),
   );
   let loaded!: EnvModule;
-  jest.isolateModules(() => { loaded = require('../../src/config/env'); });
+  jest.isolateModules(() => { loaded = jest.requireActual<EnvModule>('../../src/config/env'); });
   return loaded;
 }
 

@@ -6,7 +6,7 @@ import { db } from '../../src/prisma/db';
 import * as valuation from '../../src/market/valuation';
 import { mockTransactions } from '../helpers/mockDb';
 
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/market/valuation', () => ({
   ...jest.requireActual('../../src/market/valuation'),
   loadPrices: jest.fn(),

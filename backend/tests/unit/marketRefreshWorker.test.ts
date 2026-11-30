@@ -23,9 +23,9 @@ describe('market refresh worker scheduling', () => {
     const service = {
       refreshQuotes: jest.fn().mockRejectedValue(new Error('quotes unavailable')),
       refreshHistories: jest.fn().mockResolvedValue(undefined),
-    } as unknown as MarketService;
+    };
 
-    const stop = startMarketRefresh(service);
+    const stop = startMarketRefresh(service as unknown as MarketService);
     await jest.advanceTimersByTimeAsync(0);
 
     expect(service.refreshQuotes).toHaveBeenCalledTimes(1);
@@ -50,9 +50,9 @@ describe('market refresh worker scheduling', () => {
     const service = {
       refreshQuotes: jest.fn(() => pending.promise),
       refreshHistories: jest.fn().mockResolvedValue(undefined),
-    } as unknown as MarketService;
+    };
 
-    const stop = startMarketRefresh(service);
+    const stop = startMarketRefresh(service as unknown as MarketService);
     await jest.advanceTimersByTimeAsync(0);
     expect(jest.getTimerCount()).toBe(1);
 

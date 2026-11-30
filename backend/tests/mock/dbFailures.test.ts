@@ -1,3 +1,4 @@
+import { requestByMethod } from '../helpers/httpRequest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../../src/app';
@@ -33,7 +34,7 @@ beforeEach(() => {
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   process.env.JWT_SECRET = secret;
   m(db.user.findUnique).mockResolvedValue({ id: 'u1', isBanned: false });
-  m(marketService.getStock).mockResolvedValue({ currentPrice: '100', status: 'ok' });
+  m(jest.spyOn(marketService, 'getStock')).mockResolvedValue({ currentPrice: '100', status: 'ok' });
 });
 
 type Method = 'get' | 'post' | 'put' | 'patch' | 'delete';
@@ -66,7 +67,7 @@ const cases: Case[] = [
 describe('Mocked API: database failures degrade to clean 500s', () => {
   it.each(cases)('DBF-1 %s', async (_name, method, path, body, arrange, error) => {
     arrange();
-    const res = await request(app)[method](path).set('Authorization', auth()).send(body);
+    const res = await requestByMethod(app, method, path).set('Authorization', auth()).send(body);
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error });
   });

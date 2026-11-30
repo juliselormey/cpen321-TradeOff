@@ -1,3 +1,4 @@
+import { requestByMethod } from '../helpers/httpRequest';
 import express from 'express';
 import request from 'supertest';
 import { createE2ERouter } from '../../src/routes/e2e';
@@ -52,7 +53,7 @@ describe('Unmocked: e2e fixture router guards', () => {
     ['post', '/__e2e/leaderboard/setup'], ['post', '/__e2e/leaderboard/cleanup'], ['post', '/__e2e/account/reset'],
     ['get', '/__e2e/account/snapshot'], ['get', '/__e2e/leaderboard/snapshot'],
   ] as const)('E2E-N4 %s %s requires authentication', async (method, path) => {
-    expect((await request(e2eApp())[method](path)).status).toBe(401);
+    expect((await requestByMethod(e2eApp(), method, path)).status).toBe(401);
   });
 });
 

@@ -1,3 +1,4 @@
+import { requestByMethod } from '../helpers/httpRequest';
 import request from "supertest";
 import jwt from "jsonwebtoken";
 import { createApp } from "../../src/app";
@@ -91,7 +92,7 @@ describe("Mocked: /api/notif/device validation and ownership", () => {
     const authed = `Bearer ${token}`;
 
     test.each(["put", "delete"] as const)("%s without authentication returns 401", async (method) => {
-        await request(app)[method]("/api/notif/device").send({ installationId }).expect(401);
+        await requestByMethod(app, method, "/api/notif/device").send({ installationId }).expect(401);
         expect(devices.upsert).not.toHaveBeenCalled();
         expect(devices.deleteMany).not.toHaveBeenCalled();
     });

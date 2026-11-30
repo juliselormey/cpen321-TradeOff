@@ -203,7 +203,7 @@ describe('Alpaca batch adapter edge cases', () => {
       constructor: { latestTrade: { p: 1, t: new Date(START).toISOString() } },
     } });
     const quotes = await alpaca().fetchQuotes(['toString', 'constructor']);
-    expect(quotes.toString).toBeInstanceOf(MarketProviderError);
+    expect(quotes).toHaveProperty('toString', expect.any(MarketProviderError));
     expect(quotes.constructor).toMatchObject({ price: 1 });
   });
 });

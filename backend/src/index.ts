@@ -32,7 +32,7 @@ const closeMarketEvents = attachMarketEvents(server);
 let stopMarketRefresh: (() => void) | undefined;
 
 server.listen(env.port, '0.0.0.0', () => {
-    console.log(`Server listening on 0.0.0.0:${env.port}`);
+    console.info('Server listening on 0.0.0.0:%d', env.port);
     startLimitOrderWorker();
     stopMarketRefresh = startMarketRefresh();
 });

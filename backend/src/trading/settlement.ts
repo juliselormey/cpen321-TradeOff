@@ -8,8 +8,8 @@ type Order = Prisma.OrderGetPayload<Record<string, never>>;
 const ZERO = new Prisma.Decimal(0);
 
 export class OrderError extends Error {
-    constructor(public status: number, message: string) {
-        super(message);
+    constructor(public status: number, message: string, options?: ErrorOptions) {
+        super(message, options);
     }
 }
 
@@ -19,28 +19,30 @@ export class OrderError extends Error {
  * Unknown symbols and provider failures both surface as "price unavailable".
  */
 export async function getServerPrice(ticker: string): Promise<Prisma.Decimal> {
-    const stock = await marketService.getStock(ticker).catch(() => null);
-    if (stock?.status !== "ok" || !stock.currentPrice) throw new OrderError(503, `Price unavailable for ${ticker}`);
+    const unavailable = `Price unavailable for ${ticker}`;
     try {
-        const price = new Prisma.Decimal(stock.currentPrice);
-        if (price.lte(0) || price.isNaN()) throw new OrderError(503, `Price unavailable for ${ticker}`);
-        return price;
-    } catch (_: unknown) {
-        throw new OrderError(503, `Price unavailable for ${ticker}`);
+        const stock = await marketService.getStock(ticker);
+        if (stock.status === "ok" && stock.currentPrice) {
+            const price = new Prisma.Decimal(stock.currentPrice);
+            if (price.greaterThan(0)) return price;
+        }
+    } catch (error) {
+        throw new OrderError(503, unavailable, { cause: error });
     }
+    throw new OrderError(503, unavailable);
 }
 
 /** Runs a Serializable transaction, retrying write conflicts (Prisma P2034) so concurrent orders resolve cleanly. */
 export async function runSerializable<T>(work: (tx: Tx) => Promise<T>, attempts = 10): Promise<T> {
-    for (let attempt = 1; ; attempt++) {
+    const options = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable };
+    for (let attempt = 1; attempt < attempts; attempt++) {
         try {
-            return (await db.$transaction(work, {
-                isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
-            })) as T;
+            return await db.$transaction(work, options);
         } catch (error) {
-            if (attempt >= attempts || !hasErrorCode(error, "P2034")) throw error;
+            if (!hasErrorCode(error, "P2034")) throw error;
         }
     }
+    return db.$transaction(work, options);
 }
 
 export async function availableShares(tx: Tx, userId: string, ticker: string): Promise<Prisma.Decimal> {

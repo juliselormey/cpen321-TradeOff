@@ -23,10 +23,11 @@ describe('Mocked: getServerPrice failures', () => {
     await expect(getServerPrice('AAPL')).rejects.toMatchObject({ status: 503, message: 'Price unavailable for AAPL' });
   });
   it('SET-2 a failing lookup → 503 OrderError', async () => {
-    m(jest.spyOn(marketService, 'getStock')).mockRejectedValue(new Error('Unsupported market symbol'));
+    const failure = new Error('Unsupported market symbol');
+    m(jest.spyOn(marketService, 'getStock')).mockRejectedValue(failure);
     const lookup = getServerPrice('NOPE');
     await expect(lookup).rejects.toBeInstanceOf(OrderError);
-    await expect(lookup).rejects.toMatchObject({ status: 503 });
+    await expect(lookup).rejects.toMatchObject({ status: 503, cause: failure });
   });
 });
 

@@ -12,7 +12,7 @@ export function attachMarketEvents(
   const alive = new Set<WebSocket>();
   let revision = 0;
   let stopped = false;
-  let pending: NodeJS.Immediate | undefined;
+  let pending: ReturnType<typeof setImmediate> | undefined;
   const snapshot = (): string => JSON.stringify({
     type: 'market.snapshot', revision, checkedAt: new Date().toISOString(),
     stocks: service.getCachedStocks(),

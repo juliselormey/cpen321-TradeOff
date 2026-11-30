@@ -72,23 +72,28 @@ internal fun StockDetailsCard(ticker: String, stock: MarketStock?, connectionErr
             }
             StockHistoryChart(ticker, stock?.history?.points.orEmpty(), trend, stock?.history?.status)
             HorizontalDivider(color = colors.outlineVariant.copy(alpha = 0.5f))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-
-                val quoteTime = stock?.quoteAsOf?.let {
-                    runCatching {
-                        DateTimeFormatter.ofPattern("MMM d, HH:mm:ss 'UTC'", Locale.US)
-                            .withZone(ZoneOffset.UTC).format(Instant.parse(it))
-                    }.getOrNull()
-                }
-                Text(quoteTime ?: "Waiting for a quote", color = colors.onSurfaceVariant, fontSize = 10.sp)
-            }
-            if (!connected) {
-                Text(
-                    if (price != null) "Showing the last available quote. Trading waits for fresh data."
-                    else "Prices are unavailable. Please wait for an update or return to Market and tap Retry.",
-                    color = colors.error, fontSize = 12.sp,
-                )
-            }
+            StockQuoteStatus(stock?.quoteAsOf, connected, price != null)
         }
+    }
+}
+
+@Composable
+private fun StockQuoteStatus(quoteAsOf: String?, connected: Boolean, hasPrice: Boolean) {
+    val colors = MaterialTheme.colorScheme
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        val formattedTime = quoteAsOf?.let {
+            runCatching {
+                DateTimeFormatter.ofPattern("MMM d, HH:mm:ss 'UTC'", Locale.US)
+                    .withZone(ZoneOffset.UTC).format(Instant.parse(it))
+            }.getOrNull()
+        }
+        Text(formattedTime ?: "Waiting for a quote", color = colors.onSurfaceVariant, fontSize = 10.sp)
+    }
+    if (!connected) {
+        Text(
+            if (hasPrice) "Showing the last available quote. Trading waits for fresh data."
+            else "Prices are unavailable. Please wait for an update or return to Market and tap Retry.",
+            color = colors.error, fontSize = 12.sp,
+        )
     }
 }

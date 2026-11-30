@@ -7,6 +7,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.navigation.NavController
+import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import com.example.cpen321application.ui.market.MarketScreen
@@ -86,29 +87,36 @@ internal fun AppDestinations(
             )
         }
 
-        composable(Routes.Trade) { entry ->
-            ProtectedView(apiService = api, onBack = goBack) {
-                TradeScreen(
-                    ticker = entry.arguments?.getString("ticker").orEmpty(),
-                    apiService = api,
-                    onBack = goBack
-                )
-            }
-        }
+        tradeAndLoginDestinations(navController, api, goBack)
+    }
+}
 
-        composable(Routes.Login) {
-            LoginView(
+private fun NavGraphBuilder.tradeAndLoginDestinations(
+    navController: NavController,
+    api: ApiService,
+    goBack: () -> Unit,
+) {
+    composable(Routes.Trade) { entry ->
+        ProtectedView(apiService = api, onBack = goBack) {
+            TradeScreen(
+                ticker = entry.arguments?.getString("ticker").orEmpty(),
                 apiService = api,
-                onBack = goBack,
-                onSuccess = {
-                    navController.navigate(Routes.Market) {
-                        popUpTo(Routes.Market) { inclusive = true }
-                        launchSingleTop = true
-                    }
-                }
+                onBack = goBack
             )
         }
+    }
 
+    composable(Routes.Login) {
+        LoginView(
+            apiService = api,
+            onBack = goBack,
+            onSuccess = {
+                navController.navigate(Routes.Market) {
+                    popUpTo(Routes.Market) { inclusive = true }
+                    launchSingleTop = true
+                }
+            }
+        )
     }
 }
 

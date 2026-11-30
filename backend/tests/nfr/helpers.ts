@@ -66,10 +66,14 @@ export function percentile95(samples: Sample[]): number {
 }
 
 export async function warm(app: express.Express): Promise<void> {
-  for (const endpoint of ENDPOINTS) {
-    const sample = await measure(app, endpoint);
-    expect(sample.status).toBe(200);
-    expect(sample.valid).toBe(true);
+  try {
+    for (const endpoint of ENDPOINTS) {
+      const sample = await measure(app, endpoint);
+      expect(sample.status).toBe(200);
+      expect(sample.valid).toBe(true);
+    }
+  } catch (error) {
+    throw new Error('Market NFR cache warm-up failed', { cause: error });
   }
 }
 
@@ -88,8 +92,9 @@ export function report(requirement: string, samples: Sample[], users: number): v
     scope: 'Local Supertest HTTP, real router/cache/serialization, stubbed provider, no coverage instrumentation',
     summaries, samples,
   }, null, 2));
-  for (const summary of summaries) console.log(
-    `${requirement} ${summary.endpoint}: n=${summary.requests}, p95=${summary.p95Ms.toFixed(2)} ms, failures=${summary.failures}`);
+  for (const summary of summaries) {
+    console.info('%j', { requirement, ...summary });
+  }
 }
 
 export function assertPerformance(samples: Sample[]): void {

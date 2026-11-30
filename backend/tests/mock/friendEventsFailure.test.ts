@@ -50,13 +50,21 @@ const rejectedStatus = () => new Promise<number | undefined>((resolve) => {
   socket.on('error', () => undefined);
   socket.once('unexpected-response', (_req, res) => { res.resume(); resolve(res.statusCode); socket.terminate(); });
 });
-const original = { send: WebSocket.prototype.send };
-const patchSend = (failure: 'callback' | 'throw') => spy(jest.spyOn(WebSocket.prototype, 'send')).mockImplementation(function (this: WebSocket, ...args: unknown[]) {
-  const callback = args[1];
-  if (typeof callback !== 'function') return (original.send as (...a: unknown[]) => void).call(this, args[0]); // the ready message passes through
-  if (failure === 'throw') throw new Error('send exploded');
-  (callback as (e?: Error) => void)(new Error('send failed'));
-} as never);
+const patchSend = (failure: 'callback' | 'throw') => {
+  const send = spy(jest.spyOn(WebSocket.prototype, 'send'));
+  const originalSend = send.getMockImplementation();
+  if (!originalSend) throw new Error('WebSocket send spy has no implementation');
+  return send.mockImplementation(function (this: WebSocket, ...args: unknown[]) {
+    const callback = args[1];
+    if (typeof callback !== 'function') {
+      // The ready message passes through using the original receiver.
+      (originalSend as (...a: unknown[]) => void).call(this, args[0]);
+      return;
+    }
+    if (failure === 'throw') throw new Error('send exploded');
+    (callback as (e?: Error) => void)(new Error('send failed'));
+  } as never);
+};
 
 beforeEach(() => {
   jest.resetAllMocks();
@@ -161,9 +169,10 @@ describe('Mocked: connection lifetime', () => {
 describe('Mocked: handshake edge cases', () => {
   it('FEF-9 upgrade requests for other URLs are left alone', async () => {
     await start();
-    const socket = { destroyed: false, on: jest.fn() } as unknown as Duplex;
+    const on = jest.fn();
+    const socket = { destroyed: false, on } as unknown as Duplex;
     server!.emit('upgrade', { url: '/somewhere-else', headers: {} }, socket, Buffer.alloc(0));
-    expect(socket.on).not.toHaveBeenCalled();
+    expect(on).not.toHaveBeenCalled();
     expect(m(db.user.findUnique)).not.toHaveBeenCalled();
   });
 
@@ -221,11 +230,13 @@ describe('Mocked: handshake edge cases', () => {
   it('FEF-14 an error on an accepted WebSocket terminates that client', async () => {
     await start();
     let accepted: WebSocket | undefined;
-    const original = WebSocketServer.prototype.handleUpgrade;
-    spy(jest.spyOn(WebSocketServer.prototype, 'handleUpgrade')).mockImplementation(function (
+    const upgrade = spy(jest.spyOn(WebSocketServer.prototype, 'handleUpgrade'));
+    const original = upgrade.getMockImplementation();
+    if (!original) throw new Error('WebSocket upgrade spy has no implementation');
+    upgrade.mockImplementation(function (
       this: WebSocketServer, req, socket, head, callback,
     ) {
-      return original.call(this, req, socket, head, client => {
+      original.call(this, req, socket, head, client => {
         accepted = client;
         callback(client, head);
       });

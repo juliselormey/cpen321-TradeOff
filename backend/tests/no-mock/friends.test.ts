@@ -1,3 +1,4 @@
+import { requestByMethod } from '../helpers/httpRequest';
 import request from 'supertest';
 import type { Express } from 'express';
 import type * as StubProvider from '../helpers/stubprovider';
@@ -151,7 +152,7 @@ describe('Unmocked API: friends authentication and input validation', () => {
     ['post', '/api/friends/requests'], ['post', '/api/friends/requests/x/accept'],
     ['delete', '/api/friends/requests/x'], ['delete', '/api/friends/x'],
   ])('SOC-N13 %s %s without JWT → 401', async (method, path) => {
-    expect((await request(app)[method](path)).status).toBe(401);
+    expect((await requestByMethod(app, method, path)).status).toBe(401);
   });
   it.each([[{}], [{ username: 12 }], [{ username: 'bad name' }], [{ username: 'ab' }], [{ username: 'a'.repeat(25) }]])(
     'SOC-N14 invalid target %j → 400 and no request is stored', async (body) => {

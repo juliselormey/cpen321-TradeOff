@@ -30,7 +30,7 @@ beforeEach(() => {
     id: 'o1', ticker: 'MSFT', side: 'SELL', type: 'LIMIT', status: 'PENDING',
     quantity: decimal(1), limitPrice: null, createdAt: new Date('2026-01-01T00:00:00Z'),
   }] as never);
-  jest.mocked(marketService.getStock).mockResolvedValue({
+  jest.spyOn(marketService, 'getStock').mockResolvedValue({
     ticker: 'AAPL', status: 'ok', currentPrice: '11',
   } as never);
 });

@@ -12,7 +12,8 @@ if (Number.isNaN(port) || port < 1 || port > 65535) {
 }
 
 export function requireEnv(name: string): string {
-  const value = Object.hasOwn(process.env, name) ? process.env[name]?.trim() : undefined;
+  const configured: unknown = Object.getOwnPropertyDescriptor(process.env, name)?.value;
+  const value = typeof configured === 'string' ? configured.trim() : undefined;
   if (!value) {
     throw new Error(`Missing required environment variable: ${name}`);
   }

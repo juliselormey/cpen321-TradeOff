@@ -1,3 +1,4 @@
+import { requestByMethod } from '../helpers/httpRequest';
 import request from 'supertest';
 
 import createAppDefault, { createApp } from '../../src/app';
@@ -36,7 +37,7 @@ describe('Unmocked: unknown routes and malformed input', () => {
   // Expected status code: 404
   // Expected output: { error: "Not Found" }
   test.each(['post', 'put', 'patch', 'delete'] as const)('%s on an unregistered route', async (method) => {
-    const response = await request(createApp())[method]('/does-not-exist');
+    const response = await requestByMethod(createApp(), method, '/does-not-exist');
 
     expect(response.status).toBe(404);
     expect(response.body).toEqual({ error: 'Not Found' });

@@ -8,16 +8,19 @@ const original = { ...process.env };
 
 /** env.ts reads process.env once, when it is first imported, so each case imports a fresh copy. */
 function load(vars: Record<string, string | undefined> = {}): EnvModule {
-  for (const [name, value] of Object.entries(vars)) {
-    if (value === undefined) delete process.env[name]; else process.env[name] = value;
-  }
+  process.env = Object.fromEntries(
+    Object.entries({ ...process.env, ...vars }).filter(([, value]) => value !== undefined),
+  );
   let loaded!: EnvModule;
   jest.isolateModules(() => { loaded = require('../../src/config/env'); });
   return loaded;
 }
 
 beforeEach(() => {
-  for (const name of ['PORT', 'SSL_KEY_PATH', 'SSL_CERT_PATH', 'SERVER_PUBLIC_IP']) delete process.env[name];
+  delete process.env.PORT;
+  delete process.env.SSL_KEY_PATH;
+  delete process.env.SSL_CERT_PATH;
+  delete process.env.SERVER_PUBLIC_IP;
 });
 afterAll(() => { process.env = { ...original }; });
 
@@ -50,19 +53,19 @@ describe('config: TLS and public address', () => {
 
 describe('config: requireEnv', () => {
   const NAME = 'TRADEOFF_TEST_ENV_VALUE';
-  afterEach(() => { delete process.env[NAME]; });
+  afterEach(() => { delete process.env.TRADEOFF_TEST_ENV_VALUE; });
 
   it('CFG-6 returns the configured value trimmed', () => {
-    process.env[NAME] = '  configured  ';
+    process.env.TRADEOFF_TEST_ENV_VALUE = '  configured  ';
     expect(load().requireEnv(NAME)).toBe('configured');
   });
   it('CFG-7 throws, naming the variable, when it is missing, empty, or whitespace-only', () => {
     const { requireEnv } = load();
     const error = `Missing required environment variable: ${NAME}`;
     expect(() => requireEnv(NAME)).toThrow(error);
-    process.env[NAME] = '';
+    process.env.TRADEOFF_TEST_ENV_VALUE = '';
     expect(() => requireEnv(NAME)).toThrow(error);
-    process.env[NAME] = '   ';
+    process.env.TRADEOFF_TEST_ENV_VALUE = '   ';
     expect(() => requireEnv(NAME)).toThrow(error);
   });
   it('CFG-8 cannot be tricked into reading inherited object properties', () => {

@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../../src/app';
@@ -67,8 +68,8 @@ describe('Mocked: app error handler', () => {
 
   it('APP-3 once a response has started, the error is handed to the default handler instead of a second reply', () => {
     const anyApp = app as unknown as { _router?: { stack: { handle: (...a: unknown[]) => void }[] }; router?: { stack: { handle: (...a: unknown[]) => void }[] } };
-    const stack = (anyApp._router ?? anyApp.router)!.stack;
-    const errorLayer = [...stack].reverse().find((layer) => layer.handle.length === 4)!;
+    const stack = requireValue(anyApp._router ?? anyApp.router, 'Express router').stack;
+    const errorLayer = requireValue([...stack].reverse().find((layer) => layer.handle.length === 4), 'Express error handler');
     const next = jest.fn();
     const error = new Error('too late');
     const res = { headersSent: true, status: jest.fn(), json: jest.fn() };

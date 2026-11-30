@@ -1,5 +1,5 @@
 import { Router } from "express";
-import { requireAuth } from "../middleware/auth";
+import { requireAuth, authenticatedUserId } from "../middleware/auth";
 import { db } from "../prisma/db";
 import { asyncHandler } from "../util/asyncHandler";
 import { hasErrorCode } from "../util/dbErrors";
@@ -11,7 +11,7 @@ const editableProfile = { id: true, email: true, displayName: true, username: tr
 
 // TODO: the app should read the profile with GET /me; remove this POST once nothing else calls it.
 usersRouter.post("/me", asyncHandler(async (req, res) => {
-    const userId = req.userId!;
+    const userId = authenticatedUserId(req);
     const [user, account] = await Promise.all([
         db.user.findUnique({ where: { id: userId } }),
         db.account.findUnique({ where: { userId } }),
@@ -20,7 +20,7 @@ usersRouter.post("/me", asyncHandler(async (req, res) => {
 }));
 
 usersRouter.get("/me", asyncHandler(async (req, res) => {
-    const user = await db.user.findUnique({ where: { id: req.userId! }, select: editableProfile });
+    const user = await db.user.findUnique({ where: { id: authenticatedUserId(req) }, select: editableProfile });
     res.json({ user });
 }));
 
@@ -39,7 +39,7 @@ usersRouter.patch("/me", asyncHandler(async (req, res) => {
         return;
     }
     try {
-        const user = await db.user.update({ where: { id: req.userId! },
+        const user = await db.user.update({ where: { id: authenticatedUserId(req) },
             data: { displayName, username }, select: editableProfile });
         res.json({ user });
     } catch (error) {
@@ -53,6 +53,6 @@ usersRouter.patch("/me", asyncHandler(async (req, res) => {
 
 // UC-05 Delete Account. Account, positions, orders, trades, tokens and friendships are removed by the schema's cascades.
 usersRouter.delete("/me", asyncHandler(async (req, res) => {
-    await db.user.delete({ where: { id: req.userId! } });
+    await db.user.delete({ where: { id: authenticatedUserId(req) } });
     res.status(204).send();
 }));

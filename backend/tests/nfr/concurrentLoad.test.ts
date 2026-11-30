@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import { ENDPOINTS, Sample, assertPerformance, fixture, measure, report, warm } from './helpers';
 
 test('NFR-2: 10 simultaneous users complete 300 successful requests with per-endpoint p95 < 1000 ms', async () => {
@@ -9,7 +10,7 @@ test('NFR-2: 10 simultaneous users complete 300 successful requests with per-end
   const users = await Promise.all(Array.from({ length: 10 }, async (_, user) => {
     const samples: Sample[] = [];
     for (let i = 0; i < 30; i++) {
-      samples.push(await measure(app, ENDPOINTS[(i + user) % ENDPOINTS.length]!));
+      samples.push(await measure(app, requireValue(ENDPOINTS[(i + user) % ENDPOINTS.length], 'load test endpoint')));
     }
     return samples;
   }));

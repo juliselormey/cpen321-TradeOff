@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import { EventEmitter } from 'node:events';
 import type { Server, IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
@@ -135,7 +136,7 @@ describe('marketEvents executable coverage', () => {
     httpServer.emit('upgrade', { url: '/api/other/events' } as IncomingMessage, socket as unknown as Duplex, Buffer.alloc(0));
     expect(mockWssInstances[0].handleUpgrade).not.toHaveBeenCalled();
 
-    const stoppedUpgrade = httpServer.listeners('upgrade')[0]!;
+    const stoppedUpgrade = requireValue(httpServer.listeners('upgrade')[0], 'upgrade listener');
     stop();
     stoppedUpgrade({ url: '/api/market/events?feed=1' } as IncomingMessage, socket as unknown as Duplex, Buffer.alloc(0));
     expect(socket.destroy).toHaveBeenCalledTimes(1);

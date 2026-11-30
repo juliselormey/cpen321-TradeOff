@@ -1,5 +1,5 @@
 import { Request, Response, Router } from "express";
-import { requireAuth } from "../middleware/auth";
+import { requireAuth, authenticatedUserId } from "../middleware/auth";
 import { db } from "../prisma/db";
 import { asyncHandler } from "../util/asyncHandler";
 import { hasErrorCode } from "../util/dbErrors";
@@ -26,7 +26,7 @@ function tryValuePortfolio(...args: Parameters<typeof valuePortfolio>) {
 }
 
 friendsRouter.get("/leaderboard", asyncHandler(async (req, res) => {
-    const userId = req.userId!;
+    const userId = authenticatedUserId(req);
     // Query relationships in the same statement as profiles, so only currently
     // accepted friends (in either direction) and the caller are returned.
     const users = await db.user.findMany({
@@ -76,7 +76,7 @@ friendsRouter.get("/leaderboard", asyncHandler(async (req, res) => {
 }));
 
 friendsRouter.get("/", asyncHandler(async (req, res) => {
-    const userId = req.userId!;
+    const userId = authenticatedUserId(req);
     const rows = await db.friendship.findMany({
         where: { status: "ACCEPTED", ...involving(userId) },
         include: profiles,
@@ -89,7 +89,7 @@ friendsRouter.get("/", asyncHandler(async (req, res) => {
 }));
 
 friendsRouter.get("/requests", asyncHandler(async (req, res) => {
-    const userId = req.userId!;
+    const userId = authenticatedUserId(req);
     const rows = await db.friendship.findMany({
         where: { status: "PENDING", ...involving(userId) },
         include: profiles,
@@ -100,7 +100,7 @@ friendsRouter.get("/requests", asyncHandler(async (req, res) => {
 }));
 
 friendsRouter.post("/requests", asyncHandler(async (req, res) => {
-    const userId = req.userId!;
+    const userId = authenticatedUserId(req);
     const target: unknown = req.body?.username;
     const username = typeof target === "string" ? target.trim().toLowerCase() : "";
     if (!/^[a-z0-9_]{3,24}$/.test(username)) {
@@ -148,7 +148,7 @@ async function changeFriendship(
     req: Request, res: Response, notFound: string,
     write: (id: string, userId: string) => Promise<{ count: number }>,
 ): Promise<string | null> {
-    const userId = req.userId!;
+    const userId = authenticatedUserId(req);
     const id = String(req.params.id);
     const participants = await db.friendship.findFirst({
         where: { id, ...involving(userId) }, select: { senderId: true, recipientId: true },

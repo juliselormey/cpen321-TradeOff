@@ -19,7 +19,7 @@ notifRouter.use("/device", (req, res, next) => {
 });
 
 notifRouter.put("/device", authenticatedHandler(async (req, res) => {
-    const userId = req.userId!;
+    const userId = req.userId;
     const installationId = req.body.installationId as string;
 
     const device = await db.notificationDevice.upsert({
@@ -37,7 +37,7 @@ notifRouter.put("/device", authenticatedHandler(async (req, res) => {
 
 notifRouter.delete("/device", authenticatedHandler(async (req, res) => {
     await db.notificationDevice.deleteMany({
-        where: { installationId: req.body.installationId as string, userId: req.userId! },
+        where: { installationId: req.body.installationId as string, userId: req.userId },
     });
     res.status(204).end();
 }));

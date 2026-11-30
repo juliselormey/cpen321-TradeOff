@@ -33,7 +33,7 @@ Users can practice virtual stock trading using virtual funds, and in real-time s
 
 ### **3.2. Use Case Diagram**
 
-![3.2-use-case-diagram](images/3.2-updated-use-case-diagram.png)
+![3.2-use-case-diagram](images/3.2-use-case-diagram.png)
 
 ### **3.3. Actors Description**
 

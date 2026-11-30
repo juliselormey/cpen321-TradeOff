@@ -67,7 +67,10 @@ describe('Unmocked: auth service details', () => {
   });
   it('AUTHSVC-N7 access tokens last fifteen minutes', async () => {
     const user = await findOrCreateUser(identity());
-    const decoded = jwt.verify(issueAccessToken(user.id), requireEnv('JWT_SECRET')) as jwt.JwtPayload;
-    expect((decoded.exp as number) - (decoded.iat as number)).toBe(15 * 60);
+    const decoded = jwt.verify(issueAccessToken(user.id), requireEnv('JWT_SECRET'));
+    if (typeof decoded === 'string' || typeof decoded.exp !== 'number' || typeof decoded.iat !== 'number') {
+      throw new Error('Access token is missing numeric expiry or issue time');
+    }
+    expect(decoded.exp - decoded.iat).toBe(15 * 60);
   });
 });

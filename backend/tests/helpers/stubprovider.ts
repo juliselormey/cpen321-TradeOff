@@ -33,13 +33,11 @@ export const createStubProviderClass = (getState: () => { price: number; fail: b
     return createStubProvider(getState());
   }
 
-  fetchQuote(symbol: string) {
-    void symbol;
+  fetchQuote() {
     return this.provider().fetchQuote();
   }
 
-  fetchHistory(symbol: string) {
-    void symbol;
+  fetchHistory() {
     return this.provider().fetchHistory();
   }
 

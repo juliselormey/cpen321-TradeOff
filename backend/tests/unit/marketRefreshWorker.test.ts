@@ -75,7 +75,9 @@ describe('market refresh worker scheduling', () => {
     jest.doMock('../../src/market/service', () => ({ marketService: service }));
     try {
       jest.isolateModules(() => {
-        startDefault = require('../../src/market/refreshWorker').startMarketRefresh;
+        startDefault = jest.requireActual<typeof import('../../src/market/refreshWorker')>(
+          '../../src/market/refreshWorker',
+        ).startMarketRefresh;
       });
       const stop = startDefault();
       await jest.advanceTimersByTimeAsync(0);

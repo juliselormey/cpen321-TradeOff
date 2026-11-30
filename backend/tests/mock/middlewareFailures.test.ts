@@ -5,14 +5,14 @@ import { db } from '../../src/prisma/db';
 import { authenticatedHandler, requireAuth } from '../../src/middleware/auth';
 
 // Mocked: the user lookup behind authentication fails or returns something impossible.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 
 const secret = 'middleware-failures-secret';
 const m = (f: unknown) => f as jest.Mock;
 const handler = jest.fn();
 const app = express();
 app.get('/plain', requireAuth, (_req: Request, res: Response) => { handler(); res.json({ ok: true }); });
-app.get('/wrapped', authenticatedHandler(async (_req, res) => { handler(); res.json({ ok: true }); }));
+app.get('/wrapped', authenticatedHandler((_req, res) => Promise.resolve().then(() => { handler(); res.json({ ok: true }); })));
 app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => { res.status(500).json({ error: err.message }); });
 const auth = () => `Bearer ${jwt.sign({ sub: 'u1' }, secret, { expiresIn: '5m' })}`;
 

@@ -5,7 +5,7 @@ import { db } from '../../src/prisma/db';
 import { OrderError } from '../../src/trading/settlement';
 import * as trading from '../../src/trading/service';
 
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/trading/service', () => ({
   getPosition: jest.fn(),
   getPendingOrders: jest.fn(),

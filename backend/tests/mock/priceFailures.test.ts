@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../../src/app';
@@ -10,7 +11,7 @@ import { mockTransactions } from '../helpers/mockDb';
 
 // Mocked: Alpaca-derived quotes are bad (stale, zero, NaN, missing) or the lookup fails.
 // Healthy valuation, trading and ranking are covered against MySQL in the unmocked suite.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/market/service', () => ({
   ...jest.requireActual('../../src/market/service'),
   marketService: { getStock: jest.fn() },
@@ -22,7 +23,7 @@ const auth = () => `Bearer ${jwt.sign({ sub: 'u1' }, secret)}`;
 const m = (f: unknown) => f as jest.Mock;
 const dec = (v: number) => new Prisma.Decimal(v);
 const getStock = m(jest.spyOn(marketService, 'getStock'));
-const SYMBOL = LIVE_SYMBOLS[0] as string;
+const SYMBOL = requireValue(LIVE_SYMBOLS[0], 'market symbol');
 
 type Quote = { currentPrice: string | null; status: string } | Error;
 const badQuotes: [string, Quote][] = [
@@ -42,7 +43,7 @@ beforeEach(() => {
   mockTransactions(db);
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   process.env.JWT_SECRET = secret;
-  m(db.user.findUnique).mockImplementation(async (args: any) => ({ id: args?.where?.id ?? 'u1', isBanned: false }));
+  m(db.user.findUnique).mockImplementation((args?: Prisma.UserFindUniqueArgs) => Promise.resolve().then(() => ({ id: args?.where.id ?? 'u1', isBanned: false })));
 });
 
 describe('Mocked: loadPrices with bad quotes', () => {

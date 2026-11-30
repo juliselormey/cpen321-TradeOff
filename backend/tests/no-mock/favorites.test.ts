@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import { randomUUID } from "node:crypto";
 import jwt from "jsonwebtoken";
 import request from "supertest";
@@ -23,7 +24,7 @@ describe("Stock favorites", () => {
 
     async function createUserWithId() {
         const auth = await createUserToken();
-        return { auth, id: userIds[userIds.length - 1] as string };
+        return { auth, id: requireValue(userIds[userIds.length - 1], 'created user ID') };
     }
 
     afterAll(async () => {

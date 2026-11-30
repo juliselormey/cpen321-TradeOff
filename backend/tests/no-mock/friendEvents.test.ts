@@ -26,7 +26,7 @@ beforeAll(async () => {
 });
 afterAll(async () => {
   stop();
-  await new Promise<void>((resolve) => server.close(() => resolve()));
+  await new Promise<void>((resolve) => server.close(() => { resolve(); }));
   await db.$disconnect();
 });
 beforeEach(async () => {
@@ -35,7 +35,7 @@ beforeEach(async () => {
 });
 afterEach(async () => {
   const closed = clients.filter((c) => c.readyState !== WebSocket.CLOSED)
-    .map((c) => new Promise<void>((resolve) => c.once('close', () => resolve())));
+    .map((c) => new Promise<void>((resolve) => c.once('close', () => { resolve(); })));
   for (const c of clients) c.terminate();
   await Promise.all(closed);
   clients = [];
@@ -56,9 +56,9 @@ async function connect(id: string): Promise<{ socket: WebSocket; messages: strin
   return { socket, messages };
 }
 const READY = JSON.stringify({ type: 'friends.ready' });
-const nextMessage = (c: { socket: WebSocket }) => new Promise<unknown>((resolve) => c.socket.once('message', (d) => resolve(JSON.parse(String(d)))));
+const nextMessage = (c: { socket: WebSocket }) => new Promise<unknown>((resolve) => c.socket.once('message', (d) => { resolve(JSON.parse(String(d))); }));
 // A ping/pong round trip proves nothing else was queued for that socket, without sleeping.
-const roundTrip = (c: { socket: WebSocket }) => new Promise<void>((resolve) => { c.socket.once('pong', () => resolve()); c.socket.ping(); });
+const roundTrip = (c: { socket: WebSocket }) => new Promise<void>((resolve) => { c.socket.once('pong', () => { resolve(); }); c.socket.ping(); });
 const usernameOf = async (id: string) => (await db.user.findUniqueOrThrow({ where: { id }, select: { username: true } })).username;
 const sendRequest = async (from: string, to: string) =>
   (await request(server).post('/api/friends/requests').set(bearer(from)).send({ username: await usernameOf(to) })).body.request.id as string;
@@ -73,7 +73,7 @@ describe('Unmocked: friend events (WebSocket)', () => {
   it('FEV-N1 connecting announces readiness so the app can reload anything missed offline', async () => {
     const first = await connect(A);
     expect(first.messages).toEqual([READY]);
-    await new Promise<void>((resolve) => { first.socket.once('close', () => resolve()); first.socket.close(); });
+    await new Promise<void>((resolve) => { first.socket.once('close', () => { resolve(); }); first.socket.close(); });
     const second = await connect(A);
     expect(second.messages).toEqual([READY]);
   });
@@ -124,11 +124,11 @@ describe('Unmocked: friend events (WebSocket)', () => {
     await db.user.update({ where: { id: A }, data: { isBanned: true } });
     expect(await rejected(headers(A))).toBe(403);
   });
-  const closeClient = (c: { socket: WebSocket }) => new Promise<number>((resolve) => { c.socket.once('close', (code) => resolve(code)); c.socket.close(); });
+  const closeClient = (c: { socket: WebSocket }) => new Promise<number>((resolve) => { c.socket.once('close', (code) => { resolve(code); }); c.socket.close(); });
   const openWith = async (target: string, token: string) => {
     const socket = new WebSocket(target, { headers: { Authorization: `Bearer ${token}` } });
     clients.push(socket);
-    const first = await new Promise<string>((resolve, reject) => { socket.once('error', reject); socket.once('message', (d) => resolve(String(d))); });
+    const first = await new Promise<string>((resolve, reject) => { socket.once('error', reject); socket.once('message', (d) => { resolve(String(d)); }); });
     expect(JSON.parse(first)).toEqual({ type: 'friends.ready' });
     return socket;
   };
@@ -166,7 +166,7 @@ describe('Unmocked: friend events (WebSocket)', () => {
 
   it('FEV-N11 a client message over the size limit closes the connection', async () => {
     const a = await connect(A);
-    const closed = new Promise<number>((resolve) => a.socket.once('close', (code) => resolve(code)));
+    const closed = new Promise<number>((resolve) => a.socket.once('close', (code) => { resolve(code); }));
     a.socket.send('x'.repeat(2048));
     expect(await closed).toBe(1009);
   });

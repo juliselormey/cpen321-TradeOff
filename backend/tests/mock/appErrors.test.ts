@@ -5,7 +5,7 @@ import { createApp } from '../../src/app';
 import { db } from '../../src/prisma/db';
 
 // Mocked: handlers fail in different ways; this checks how the app's error handler classifies them.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 
 const secret = 'app-errors-secret';
 const app = createApp();

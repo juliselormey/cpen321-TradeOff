@@ -48,7 +48,7 @@ export function attachMarketEvents(
     sockets.handleUpgrade(request, socket, head, client => {
       alive.add(client);
       client.on('pong', () => alive.add(client));
-      client.on('error', () => client.terminate());
+      client.on('error', () => { client.terminate(); });
       client.on('close', () => alive.delete(client));
       send(client, snapshot());
     });

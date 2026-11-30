@@ -26,7 +26,11 @@ describe('Unmocked API: POST /api/auth/google (verified Google identity)', () =>
     const res = await signIn();
     expect(res.status).toBe(200);
     expect(typeof res.body.accessToken).toBe('string');
-    const userId = (jwt.decode(res.body.accessToken) as jwt.JwtPayload).sub as string;
+    const decoded = jwt.decode(res.body.accessToken);
+    if (!decoded || typeof decoded === 'string' || typeof decoded.sub !== 'string') {
+      throw new Error('Sign-in token is missing its user ID');
+    }
+    const userId = decoded.sub;
     const row = await db.user.findUniqueOrThrow({ where: { id: userId }, include: { account: true } });
     expect(row.displayName).toBe('Ada');
     expect(Number(row.account?.cashBalance)).toBe(10000);

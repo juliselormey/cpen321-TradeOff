@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../../src/app';
@@ -22,7 +23,7 @@ const auth = () => `Bearer ${jwt.sign({ sub: 'u1' }, secret)}`;
 const m = (f: unknown) => f as jest.Mock;
 const dec = (v: number) => new Prisma.Decimal(v);
 const getStock = m(jest.spyOn(marketService, 'getStock'));
-const SYMBOL = LIVE_SYMBOLS[0] as string;
+const SYMBOL = requireValue(LIVE_SYMBOLS[0], 'market symbol');
 
 type Quote = { currentPrice: string | null; status: string } | Error;
 const badQuotes: [string, Quote][] = [

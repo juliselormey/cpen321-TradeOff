@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import { requestByMethod } from '../helpers/httpRequest';
 import request from 'supertest';
 import jwt from 'jsonwebtoken';
@@ -24,7 +25,7 @@ const fail = (f: unknown) => m(f).mockRejectedValue(new Error('db down'));
 const failHandlerLookup = () =>
   m(db.user.findUnique).mockResolvedValueOnce({ id: 'u1', isBanned: false }).mockRejectedValueOnce(new Error('db down'));
 
-const SYMBOL = LIVE_SYMBOLS[0] as string;
+const SYMBOL = requireValue(LIVE_SYMBOLS[0], 'market symbol');
 const UUID = '00000000-0000-4000-8000-000000000001';
 const INSTALLATION = 'cABCDEFGHIJKLMNOPQRSTU';
 

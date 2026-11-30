@@ -49,8 +49,12 @@ describe('Unmocked: authenticateBearer', () => {
   it('MW-N4 a valid token yields the user and its expiry; a token without expiry yields no expiry', async () => {
     const id = await createUser();
     const expiring = jwt.sign({ sub: id }, secret(), { expiresIn: '5m' });
-    const { exp } = jwt.decode(expiring) as jwt.JwtPayload;
-    await expect(authenticateBearer(header(expiring))).resolves.toEqual({ userId: id, expiresAt: (exp as number) * 1000 });
+    const decoded = jwt.decode(expiring);
+    if (!decoded || typeof decoded === 'string' || typeof decoded.exp !== 'number') {
+      throw new Error('Expiring token is missing a numeric expiry');
+    }
+    const exp = decoded.exp;
+    await expect(authenticateBearer(header(expiring))).resolves.toEqual({ userId: id, expiresAt: exp * 1000 });
     await expect(authenticateBearer(header(jwt.sign({ sub: id }, secret())))).resolves.toEqual({ userId: id });
   });
 });

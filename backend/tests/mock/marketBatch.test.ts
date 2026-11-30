@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import axios, { AxiosError } from 'axios';
 import express from 'express';
 import request from 'supertest';
@@ -147,7 +148,7 @@ describe('Batch market service edge cases', () => {
       fetchQuotes: jest.fn().mockResolvedValue({}), fetchHistories: jest.fn().mockResolvedValue({}),
     };
     const service = new MarketService(provider as never, () => START);
-    const symbol = LIVE_SYMBOLS[0] as string;
+    const symbol = requireValue(LIVE_SYMBOLS[0], 'market symbol');
     const stock = await service.getStock(symbol);
     expect(stock).toMatchObject({ currentPrice: null, status: 'unavailable', error: { code: 'PROVIDER_INVALID_DATA' } });
     expect(stock.error?.message).toBe(`No Alpaca data for ${symbol}.`);

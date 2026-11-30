@@ -1,6 +1,5 @@
 import { requireValue } from '../helpers/requireValue';
 import http from 'node:http';
-import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';
 import jwt from 'jsonwebtoken';
 import { WebSocket, WebSocketServer } from 'ws';
@@ -26,23 +25,35 @@ let spies: jest.SpyInstance[] = [];
 const spy = <T extends jest.SpyInstance>(s: T): T => { spies.push(s); return s; };
 
 async function start(): Promise<void> {
-  server = http.createServer((_req, res) => { res.statusCode = 404; res.end(); });
-  stop = attachFriendEvents(server);
-  await new Promise<void>((resolve) => requireValue(server, 'HTTP server').listen(0, '127.0.0.1', resolve));
-  url = `ws://127.0.0.1:${(requireValue(server, 'HTTP server').address() as AddressInfo).port}/api/friends/events`;
+  const httpServer = http.createServer((_req, res) => { res.statusCode = 404; res.end(); });
+  server = httpServer;
+  try {
+    stop = attachFriendEvents(httpServer);
+    await new Promise<void>((resolve, reject) => {
+      httpServer.once('error', reject);
+      httpServer.listen(0, '127.0.0.1', () => {
+        httpServer.off('error', reject);
+        resolve();
+      });
+    });
+    const address = httpServer.address();
+    if (!address || typeof address === 'string') throw new Error('HTTP server has no TCP address');
+    url = `ws://127.0.0.1:${address.port}/api/friends/events`;
+  } catch (error) {
+    throw new Error('Could not start friend-events test server', { cause: error });
+  }
 }
 const until = async (check: () => boolean | Promise<boolean>) => {
   for (let i = 0; i < 500; i++) { if (await check()) return; await new Promise((r) => setImmediate(r)); }
   throw new Error('condition never became true');
 };
-const openConnections = () => new Promise<number>((resolve) => requireValue(server, 'HTTP server').getConnections((_e, n) => resolve(n)));
-const nextMessage = (s: WebSocket) => new Promise<unknown>((resolve) => s.once('message', (d) => resolve(JSON.parse(String(d)))));
-const closed = (s: WebSocket) => new Promise<number>((resolve) => s.once('close', (code) => resolve(code)));
-const roundTrip = (s: WebSocket) => new Promise<void>((resolve) => { s.once('pong', () => resolve()); s.ping(); });
+const nextMessage = (s: WebSocket) => new Promise<unknown>((resolve) => s.once('message', (d) => { resolve(JSON.parse(String(d))); }));
+const closed = (s: WebSocket) => new Promise<number>((resolve) => s.once('close', (code) => { resolve(code); }));
+const roundTrip = (s: WebSocket) => new Promise<void>((resolve) => { s.once('pong', () => { resolve(); }); s.ping(); });
 async function connect(t = token()): Promise<WebSocket> {
   const socket = new WebSocket(url, { headers: { Authorization: `Bearer ${t}` } });
   clients.push(socket);
-  expect(await new Promise((resolve, reject) => { socket.once('error', reject); socket.once('message', (d) => resolve(JSON.parse(String(d)))); })).toEqual(READY);
+  expect(await new Promise((resolve, reject) => { socket.once('error', reject); socket.once('message', (d) => { resolve(JSON.parse(String(d))); }); })).toEqual(READY);
   return socket;
 }
 const rejectedStatus = () => new Promise<number | undefined>((resolve) => {
@@ -80,7 +91,10 @@ afterEach(async () => {
   clients = [];
   try { stop?.(); } catch { /* already stopped by the test */ }
   server?.closeAllConnections();
-  await new Promise<void>((resolve) => (server ? server.close(() => resolve()) : resolve()));
+  await new Promise<void>((resolve) => {
+    if (server) server.close(() => { resolve(); });
+    else resolve();
+  });
   server = undefined; stop = undefined;
 });
 
@@ -116,7 +130,7 @@ describe('Mocked: publishing to bad connections', () => {
     const c = await connect();
     const gone = closed(c);
     patchSend('throw');
-    expect(() => publishFriendsChanged(['u1'])).not.toThrow();
+    expect(() => { publishFriendsChanged(['u1']); }).not.toThrow();
     await gone;
   });
 });
@@ -168,6 +182,17 @@ describe('Mocked: connection lifetime', () => {
 });
 
 describe('Mocked: handshake edge cases', () => {
+  it('reports a server listen failure instead of leaving startup pending', async () => {
+    spy(jest.spyOn(http.Server.prototype, 'listen')).mockImplementation(function (this: http.Server) {
+      this.emit('error', new Error('listen failed'));
+      return this;
+    });
+    await expect(start()).rejects.toMatchObject({
+      message: 'Could not start friend-events test server',
+      cause: expect.objectContaining({ message: 'listen failed' }),
+    });
+  });
+
   it('FEF-9 upgrade requests for other URLs are left alone', async () => {
     await start();
     const on = jest.fn();
@@ -210,7 +235,7 @@ describe('Mocked: handshake edge cases', () => {
     await socketClosed;
     if (outcome === 'authorised') settle({ id: 'u1', isBanned: false }); else fail(new Error('db down'));
     for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
-    expect(() => publishFriendsChanged(['u1'])).not.toThrow();
+    expect(() => { publishFriendsChanged(['u1']); }).not.toThrow();
   });
 
   it('FEF-13 a socket error during the handshake is swallowed and the connection still completes', async () => {
@@ -221,7 +246,7 @@ describe('Mocked: handshake edge cases', () => {
     m(db.user.findUnique).mockReturnValue(new Promise((resolve) => { release = resolve; }));
     const socket = new WebSocket(url, { headers: { Authorization: `Bearer ${token()}` } });
     clients.push(socket);
-    const ready = new Promise((resolve, reject) => { socket.once('error', reject); socket.once('message', (d) => resolve(JSON.parse(String(d)))); });
+    const ready = new Promise((resolve, reject) => { socket.once('error', reject); socket.once('message', (d) => { resolve(JSON.parse(String(d))); }); });
     await until(() => raw !== undefined && m(db.user.findUnique).mock.calls.length > 0);
     expect(() => requireValue(raw, 'upgrade socket').emit('error', new Error('ECONNRESET'))).not.toThrow();
     release({ id: 'u1', isBanned: false });
@@ -246,7 +271,7 @@ describe('Mocked: handshake edge cases', () => {
     await connect();
     await until(() => accepted !== undefined);
     const client = requireValue(accepted, 'accepted WebSocket');
-    const closed = new Promise<void>(resolve => client.once('close', () => resolve()));
+    const closed = new Promise<void>(resolve => client.once('close', () => { resolve(); }));
     client.emit('error', new Error('socket failed'));
     await closed;
     expect(client.readyState).toBe(WebSocket.CLOSED);

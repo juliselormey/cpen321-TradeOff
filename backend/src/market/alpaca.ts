@@ -104,7 +104,6 @@ export class AlpacaProvider implements QuoteProvider {
       throw new MarketProviderError('MARKET_NOT_CONFIGURED', 'Configure Alpaca credentials.', 60_000);
     }
     try {
-      // eslint-disable-next-line security/detect-non-literal-uri
       const res = await axios.get<unknown>(`${BASE_URL}${path}`, {
         params,
         headers: { 'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret },

@@ -109,7 +109,6 @@ class AlpacaProvider {
             throw new types_1.MarketProviderError('MARKET_NOT_CONFIGURED', 'Configure Alpaca credentials.', 60_000);
         }
         try {
-            // eslint-disable-next-line security/detect-non-literal-uri
             const res = await axios_1.default.get(`${BASE_URL}${path}`, {
                 params,
                 headers: { 'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret },

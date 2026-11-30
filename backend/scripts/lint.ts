@@ -6,7 +6,6 @@ import { ESLint, type Linter } from "eslint";
 async function main(): Promise<void> {
     const root = path.resolve(__dirname, "../..");
     const configPath = path.join(root, ".eslintrc.json");
-    // eslint-disable-next-line security/detect-non-literal-fs-filename -- Fixed repository configuration path.
     const parsed = ts.parseConfigFileTextToJson(configPath, fs.readFileSync(configPath, "utf8"));
     if (parsed.error) throw new Error("Cannot parse .eslintrc.json");
     const config = parsed.config as Linter.Config;

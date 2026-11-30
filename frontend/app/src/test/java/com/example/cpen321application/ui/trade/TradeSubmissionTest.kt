@@ -4,9 +4,7 @@ import com.example.cpen321application.*
 import com.example.cpen321application.ui.market.data.MarketApiService
 import com.example.cpen321application.ui.market.data.MarketResponse
 import java.lang.reflect.Proxy
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
-import kotlin.coroutines.resume
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.yield
 import org.junit.Assert.*
@@ -18,20 +16,20 @@ class TradeSubmissionTest {
 
     @Test fun doubleTapSendsOneImmutableRequestAndUnlocksAfterSuccess() = runBlocking {
         val requests = mutableListOf<ExecuteMarketOrderRequest>()
-        lateinit var reply: Continuation<Response<ExecuteOrderResponse>>
-        val api = Proxy.newProxyInstance(ApiService::class.java.classLoader, arrayOf(ApiService::class.java)) { _, method, args ->
+        val reply = CompletableDeferred<Response<ExecuteOrderResponse>>()
+        val defaults = Proxy.newProxyInstance(ApiService::class.java.classLoader, arrayOf(ApiService::class.java)) { _, method, _ ->
             when (method.name) {
-                "executeMarketOrder" -> {
-                    requests.add(args[0] as ExecuteMarketOrderRequest)
-                    @Suppress("UNCHECKED_CAST")
-                    reply = args.last() as Continuation<Response<ExecuteOrderResponse>>
-                    COROUTINE_SUSPENDED
-                }
                 "getPosition" -> Response.success(UserPositionResponse(9600.0, 2.0, 200.0, 2.0))
                 "getPendingOrders" -> Response.success(PendingOrdersResponse(emptyList()))
                 else -> error(method.name)
             }
         } as ApiService
+        val api = object : ApiService by defaults {
+            override suspend fun executeMarketOrder(request: ExecuteMarketOrderRequest): Response<ExecuteOrderResponse> {
+                requests.add(request)
+                return reply.await()
+            }
+        }
         val state = TradeState("AAPL", { true }, api, market, this)
         state.currentMarketPrice = 200.0
         state.updateQuantity("2")
@@ -48,7 +46,7 @@ class TradeSubmissionTest {
         assertEquals(2.0, requests.single().quantity, 0.0)
         assertEquals("2", state.quantityText)
         assertFalse(state.isBuyEnabled)
-        reply.resume(Response.success(ExecuteOrderResponse(true, "Filled", "FILLED", 9600.0, 2.0, 2.0)))
+        reply.complete(Response.success(ExecuteOrderResponse(true, "Filled", "FILLED", 9600.0, 2.0, 2.0)))
         yield()
         assertFalse(state.isSubmitting)
         assertEquals("", state.quantityText)

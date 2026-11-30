@@ -14,9 +14,6 @@ import okio.ByteString
 import org.junit.Assert.*
 import org.junit.Test
 import retrofit2.Response
-import kotlin.coroutines.Continuation
-import kotlin.coroutines.resume
-import kotlin.coroutines.intrinsics.COROUTINE_SUSPENDED
 
 class LiveValuationTest {
     private class Socket(val original: Request, val listener: WebSocketListener) : WebSocket {
@@ -101,16 +98,17 @@ class LiveValuationTest {
 
     @Test fun manualResponseArrivingAfterDisconnectCannotRestoreOldValues() = runBlocking {
         val sockets = Sockets()
-        lateinit var reply: Continuation<Response<PortfolioSummaryResponse>>
+        val reply = CompletableDeferred<Response<PortfolioSummaryResponse>>()
         val called = CompletableDeferred<Unit>()
-        val api = Proxy.newProxyInstance(ApiService::class.java.classLoader, arrayOf(ApiService::class.java)) { _, method, args ->
-            check(method.name == "getPortfolio")
-            @Suppress("UNCHECKED_CAST")
-            val continuation = args.last() as Continuation<Response<PortfolioSummaryResponse>>
-            reply = continuation
-            called.complete(Unit)
-            COROUTINE_SUSPENDED
+        val unusedApi = Proxy.newProxyInstance(ApiService::class.java.classLoader, arrayOf(ApiService::class.java)) { _, method, _ ->
+            error("Unexpected API call: ${method.name}")
         } as ApiService
+        val api = object : ApiService by unusedApi {
+            override suspend fun getPortfolio(): Response<PortfolioSummaryResponse> {
+                called.complete(Unit)
+                return reply.await()
+            }
+        }
         val state = PortfolioState({ true }, api)
         val observer = launch { state.observeMarket(MarketStream(sockets, "ws://localhost/api/market/events")) }
         val manual = launch { state.loadPortfolioData() }
@@ -120,7 +118,7 @@ class LiveValuationTest {
             val socket = sockets.connections.single()
             socket.listener.onFailure(socket, IOException("offline"), null)
             until { state.valuationUnavailable }
-            reply.resume(Response.success(Gson().fromJson("""{"totalValue":12345}""", PortfolioSummaryResponse::class.java)))
+            reply.complete(Response.success(Gson().fromJson("""{"totalValue":12345}""", PortfolioSummaryResponse::class.java)))
             manual.join()
             assertNull(state.totalPortfolioValue)
             assertNull(state.summary)

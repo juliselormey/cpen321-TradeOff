@@ -10,7 +10,6 @@ import {
 } from '../helpers/fixtures';
 import { notifyUser } from '../../src/firebase/notifier';
 
-// eslint-disable-next-line no-var
 var mockMarket = { price: 100, fail: false };
 jest.mock('../../src/market/alpaca', () =>
   ({ AlpacaProvider: jest.requireActual<typeof StubProvider>('../helpers/stubprovider').createStubProviderClass(() => mockMarket) }));

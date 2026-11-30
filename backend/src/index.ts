@@ -14,7 +14,6 @@ const app = createApp();
 
 function getCertBuffer(filePath: string): Buffer {
   const resolved = path.resolve(filePath);
-  // eslint-disable-next-line security/detect-non-literal-fs-filename
   return fs.readFileSync(resolved);
 }
 

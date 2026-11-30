@@ -5,6 +5,12 @@ import { marketService } from "../market/service";
 
 export type Tx = Prisma.TransactionClient;
 type Order = Prisma.OrderGetPayload<Record<string, never>>;
+interface SerializableOptions {
+    isolationLevel: "Serializable";
+}
+const transactionalDb: {
+    $transaction<T>(work: (tx: Tx) => Promise<T>, options: SerializableOptions): Promise<T>;
+} = db;
 const ZERO = new Prisma.Decimal(0);
 
 export class OrderError extends Error {
@@ -34,15 +40,15 @@ export async function getServerPrice(ticker: string): Promise<Prisma.Decimal> {
 
 /** Runs a Serializable transaction, retrying write conflicts (Prisma P2034) so concurrent orders resolve cleanly. */
 export async function runSerializable<T>(work: (tx: Tx) => Promise<T>, attempts = 10): Promise<T> {
-    const options = { isolationLevel: Prisma.TransactionIsolationLevel.Serializable };
+    const options: SerializableOptions = { isolationLevel: "Serializable" };
     for (let attempt = 1; attempt < attempts; attempt++) {
         try {
-            return await db.$transaction(work, options);
+            return await transactionalDb.$transaction(work, options);
         } catch (error) {
             if (!hasErrorCode(error, "P2034")) throw error;
         }
     }
-    return db.$transaction(work, options);
+    return transactionalDb.$transaction(work, options);
 }
 
 export async function availableShares(tx: Tx, userId: string, ticker: string): Promise<Prisma.Decimal> {

@@ -238,10 +238,14 @@ describe('market service refresh and cache behavior', () => {
     const fetchQuotes = jest.fn((symbols: readonly string[]) => Promise.resolve().then(() => {
       attempt++;
       if (attempt === 1) return Object.fromEntries(symbols.map(symbol => [symbol, quote(100)]));
-      return Object.fromEntries(symbols.filter(symbol => symbol !== 'AAPL' && symbol !== 'MSFT')
-        .map(symbol => [symbol, quote(110)]).concat([
-          ['MSFT', new MarketProviderError('PROVIDER_AUTH_ERROR', 'Auth rejected', 15_000)] as any,
-        ]));
+      const quotes = Object.fromEntries<ProviderQuote | MarketProviderError>(
+        symbols.filter(symbol => symbol !== 'AAPL' && symbol !== 'MSFT')
+          .map(symbol => [symbol, quote(110)]),
+      );
+      return {
+        ...quotes,
+        MSFT: new MarketProviderError('PROVIDER_AUTH_ERROR', 'Auth rejected', 15_000),
+      };
     }));
     const service = new MarketService({
       fetchQuote: jest.fn(() => Promise.resolve(quote())),

@@ -2,10 +2,24 @@ import { requireValue } from '../helpers/requireValue';
 import { EventEmitter } from 'node:events';
 import type { Server, IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
-import { WebSocket } from 'ws';
 import { attachMarketEvents } from '../../src/realtime/marketEvents';
+import type { MarketStock } from '../../src/market/types';
 
-const mockWssInstances: any[] = [];
+interface MockClient extends EventEmitter {
+  readyState: number;
+  bufferedAmount: number;
+  sendError: Error | undefined;
+  sendThrow: boolean;
+  send: jest.Mock<void, [message: string, callback?: ((error?: Error) => void) | undefined]>;
+  ping: jest.Mock<void>;
+  terminate: jest.Mock<void>;
+}
+
+const mockWssInstances: { clients: Set<MockClient>; handleUpgrade: jest.Mock }[] = [];
+
+function latestMockServer() {
+  return requireValue(mockWssInstances.at(-1), 'mock WebSocket server');
+}
 
 jest.mock('ws', () => {
   class MockWebSocket extends EventEmitter {
@@ -17,7 +31,7 @@ jest.mock('ws', () => {
     bufferedAmount = 0;
     sendError: Error | undefined;
     sendThrow = false;
-    owner: Set<any> | undefined;
+    owner: Set<MockWebSocket> | undefined;
     send = jest.fn((_message: string, callback?: (error?: Error) => void) => {
       if (this.sendThrow) throw new Error('send failed');
       if (this.sendError) callback?.(this.sendError);
@@ -61,41 +75,23 @@ jest.mock('../../src/market/service', () => ({
   },
 }));
 
-class MockServer extends EventEmitter {
-  override on(event: string, listener: (...args: any[]) => void): this {
-    return super.on(event, listener);
-  }
-}
-
-interface MockClient extends EventEmitter {
-  readyState: number;
-  bufferedAmount: number;
-  sendError?: Error;
-  sendThrow: boolean;
-  send: jest.Mock;
-  ping: jest.Mock;
-  terminate: jest.Mock;
-}
-
-function asMockClient(client: WebSocket): MockClient {
-  return client as unknown as MockClient;
-}
-
 describe('marketEvents executable coverage', () => {
-  let httpServer: MockServer;
+  let httpServer: EventEmitter;
   let stop: () => void;
   let changed: (() => void) | undefined;
   let unsubscribe: jest.Mock;
-  let stocks: any[];
-  let getCachedStocks: jest.Mock;
+  let stocks: MarketStock[];
+  let getCachedStocks: jest.Mock<MarketStock[], []>;
 
   beforeEach(() => {
     jest.useFakeTimers();
     mockWssInstances.length = 0;
-    stocks = [{ ticker: 'AAPL', currentPrice: '100', status: 'ok' }];
+    const { MarketService } = jest.requireActual<typeof import('../../src/market/service')>('../../src/market/service');
+    const apple = requireValue(new MarketService().getCachedStocks().find(stock => stock.ticker === 'AAPL'), 'AAPL snapshot');
+    stocks = [{ ...apple, currentPrice: '100', status: 'ok' }];
     getCachedStocks = jest.fn(() => stocks);
     unsubscribe = jest.fn();
-    httpServer = new MockServer();
+    httpServer = new EventEmitter();
     stop = attachMarketEvents(httpServer as unknown as Server, {
       getCachedStocks,
       subscribe: listener => { changed = listener; return unsubscribe; },
@@ -112,9 +108,7 @@ describe('marketEvents executable coverage', () => {
     const socket = { destroy: jest.fn() };
     const request = { url: url + extraQuery } as unknown as IncomingMessage;
     httpServer.emit('upgrade', request, socket as unknown as Duplex, Buffer.alloc(0));
-    const wss = mockWssInstances[0];
-    const client = wss.clients.values().next().value as MockClient | undefined;
-    if (!client) throw new Error('Upgrade did not create a client');
+    const client = requireValue(latestMockServer().clients.values().next().value, 'upgraded WebSocket client');
     return { client, socket };
   }
 
@@ -127,14 +121,14 @@ describe('marketEvents executable coverage', () => {
     jest.runOnlyPendingTimers();
 
     expect(client.send).toHaveBeenCalledTimes(1);
-    const payload = JSON.parse(client.send.mock.calls[0][0]);
+    const payload: unknown = JSON.parse(requireValue(client.send.mock.calls[0], 'snapshot send')[0]);
     expect(payload).toMatchObject({ type: 'market.snapshot', revision: 2, stocks });
   });
 
   test('ignores wrong upgrade paths and destroys stopped upgrades', () => {
     const socket = { destroy: jest.fn() };
     httpServer.emit('upgrade', { url: '/api/other/events' } as IncomingMessage, socket as unknown as Duplex, Buffer.alloc(0));
-    expect(mockWssInstances[0].handleUpgrade).not.toHaveBeenCalled();
+    expect(latestMockServer().handleUpgrade).not.toHaveBeenCalled();
 
     const stoppedUpgrade = requireValue(httpServer.listeners('upgrade')[0], 'upgrade listener');
     stop();
@@ -146,7 +140,7 @@ describe('marketEvents executable coverage', () => {
     const { client } = upgrade('/api/market/events', '?symbol=AAPL');
 
     expect(client.send).toHaveBeenCalledTimes(1);
-    expect(JSON.parse(client.send.mock.calls[0][0])).toMatchObject({
+    expect(JSON.parse(requireValue(client.send.mock.calls[0], 'initial snapshot send')[0])).toMatchObject({
       type: 'market.snapshot', revision: 0, stocks,
     });
   });
@@ -228,7 +222,7 @@ describe('marketEvents executable coverage', () => {
 
   test('missing upgrade URLs take the wrong-path branch', () => {
     httpServer.emit('upgrade', { url: undefined } as IncomingMessage, { destroy: jest.fn() } as unknown as Duplex, Buffer.alloc(0));
-    expect(mockWssInstances[0].handleUpgrade).not.toHaveBeenCalled();
+    expect(latestMockServer().handleUpgrade).not.toHaveBeenCalled();
   });
 
   test('close removes a client from heartbeat liveness tracking', () => {
@@ -240,14 +234,13 @@ describe('marketEvents executable coverage', () => {
   });
 
   test('uses the default market service when none is supplied', () => {
-    const defaultServer = new MockServer();
+    const defaultServer = new EventEmitter();
     const stopDefault = attachMarketEvents(defaultServer as unknown as Server);
     const socket = { destroy: jest.fn() };
 
     defaultServer.emit('upgrade', { url: '/api/market/events' } as IncomingMessage, socket as unknown as Duplex, Buffer.alloc(0));
 
-    const wss = mockWssInstances[mockWssInstances.length - 1];
-    expect(wss.handleUpgrade).toHaveBeenCalledTimes(1);
+    expect(latestMockServer().handleUpgrade).toHaveBeenCalledTimes(1);
     stopDefault();
   });
   test('shutdown clears a pending update and closes idempotently', () => {

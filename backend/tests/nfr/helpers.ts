@@ -29,8 +29,8 @@ export function fixture() {
     return [{ timestamp: new Date(Date.now() - 86400000).toISOString(), price: state.price - 1 }];
   };
   const provider = {
-    fetchQuote: jest.fn((_symbol: string) => Promise.resolve().then(() => quote())),
-    fetchHistory: jest.fn((_symbol: string) => Promise.resolve().then(() => history())),
+    fetchQuote: jest.fn(() => Promise.resolve().then(() => quote())),
+    fetchHistory: jest.fn(() => Promise.resolve().then(() => history())),
     fetchQuotes: jest.fn((symbols: readonly string[]) =>
       Promise.resolve().then(() => Object.fromEntries(symbols.map(symbol => [symbol, quote()])))),
     fetchHistories: jest.fn((symbols: readonly string[]) =>

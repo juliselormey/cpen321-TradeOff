@@ -4,7 +4,7 @@ import { db } from "../prisma/db";
 import { asyncHandler } from "../util/asyncHandler";
 import { hasErrorCode } from "../util/dbErrors";
 import { notifyUser } from "../firebase/notifier";
-import { PriceUnavailableError, loadPrices, valuePortfolio } from "../market/valuation";
+import { loadPrices, valuePortfolio } from "../market/valuation";
 import { publishFriendsChanged } from "../realtime/friendEvents";
 
 export const friendsRouter = Router();

@@ -31,7 +31,8 @@ const INSTALLATION = 'cABCDEFGHIJKLMNOPQRSTU';
 
 beforeEach(() => {
   jest.resetAllMocks();
-  mockTransactions(db);
+  const transactionDb: { $transaction: unknown } = db;
+  mockTransactions(transactionDb);
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   process.env.JWT_SECRET = secret;
   m(db.user.findUnique).mockResolvedValue({ id: 'u1', isBanned: false });

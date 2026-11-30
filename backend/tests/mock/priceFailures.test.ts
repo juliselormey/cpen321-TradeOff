@@ -40,7 +40,8 @@ const arrange = (quote: Quote) => (quote instanceof Error ? getStock.mockRejecte
 
 beforeEach(() => {
   jest.resetAllMocks();
-  mockTransactions(db);
+  const transactionDb: { $transaction: unknown } = db;
+  mockTransactions(transactionDb);
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   process.env.JWT_SECRET = secret;
   m(db.user.findUnique).mockImplementation((args?: Prisma.UserFindUniqueArgs) => Promise.resolve().then(() => ({ id: args?.where.id ?? 'u1', isBanned: false })));

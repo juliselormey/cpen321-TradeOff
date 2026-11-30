@@ -18,7 +18,8 @@ const decimal = (value: number) => new Prisma.Decimal(value);
 
 beforeEach(() => {
   jest.resetAllMocks();
-  mockTransactions(db);
+  const transactionDb: { $transaction: unknown } = db;
+  mockTransactions(transactionDb);
   process.env.JWT_SECRET = secret;
   jest.mocked(db.user.findUnique).mockResolvedValue({ id: 'u1', isBanned: false } as never);
   jest.mocked(db.account.findUnique).mockResolvedValue(null);

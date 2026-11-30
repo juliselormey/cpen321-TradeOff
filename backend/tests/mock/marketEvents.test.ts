@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import http from 'node:http';
 import { WebSocket } from 'ws';
 import { attachMarketEvents } from '../../src/realtime/marketEvents';
@@ -50,18 +51,18 @@ test('public subscriber receives cached data and later cache events without HTTP
     const client = connect();
     expect(await nextMessage(client)).toMatchObject({ type: 'market.snapshot', revision: 0, stocks: [{ currentPrice: '100' }] });
     const update = nextMessage(client);
-    stocks = [{ ...stocks[0]!, currentPrice: '110' }];
+    stocks = [{ ...requireValue(stocks[0], 'cached stock'), currentPrice: '110' }];
     changed?.();
     expect(await update).toMatchObject({ type: 'market.snapshot', revision: 1, stocks: [{ currentPrice: '110' }] });
 });
 
 test('provider failure retains stale cached prices and the next cache event recovers', async () => {
-    stocks = [{ ...stocks[0]!, status: 'stale', error: { code: 'PROVIDER_UNAVAILABLE', message: 'Alpaca market data is temporarily unavailable.' } }];
+    stocks = [{ ...requireValue(stocks[0], 'cached stock'), status: 'stale', error: { code: 'PROVIDER_UNAVAILABLE', message: 'Alpaca market data is temporarily unavailable.' } }];
     const client = connect();
     const failed = await nextMessage(client);
     expect(failed.stocks[0]).toMatchObject({ currentPrice: '100', status: 'stale' });
     const recovered = nextMessage(client);
-    stocks = [{ ...stocks[0]!, status: 'ok', error: null }];
+    stocks = [{ ...requireValue(stocks[0], 'cached stock'), status: 'ok', error: null }];
     changed?.();
     expect((await recovered).stocks[0]?.status).toBe('ok');
 });

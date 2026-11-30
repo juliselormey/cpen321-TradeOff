@@ -15,14 +15,16 @@ export class AuthenticationError extends Error {
 export async function authenticateBearer(header: string | undefined): Promise<{ userId: string; expiresAt?: number }> {
     if (!header?.startsWith("Bearer ")) throw new AuthenticationError(401, "Unauthorized");
     let decoded: jwt.JwtPayload;
+    let userId: string;
     try {
         const payload = jwt.verify(header.slice(7), requireEnv("JWT_SECRET"), { algorithms: ["HS256"] });
         if (typeof payload === "string" || typeof payload.sub !== "string") throw new Error("Bad payload");
         decoded = payload;
+        userId = payload.sub;
     } catch {
         throw new AuthenticationError(401, "Invalid or expired token");
     }
-    const user = await db.user.findUnique({ where: { id: decoded.sub! } });
+    const user = await db.user.findUnique({ where: { id: userId } });
     if (!user) throw new AuthenticationError(401, "User not found");
     if (user.isBanned) throw new AuthenticationError(403, "Account is banned");
     return { userId: user.id, ...(decoded.exp === undefined ? {} : { expiresAt: decoded.exp * 1000 }) };
@@ -42,6 +44,12 @@ async function authenticate(req: Request, res: Response, next: NextFunction): Pr
 export const requireAuth: RequestHandler = (req, res, next) => {
     authenticate(req, res, next).catch((error: unknown) => next(error ?? new Error("Authentication rejected without an error value")));
 };
+
+/** Require the identity already established by authentication middleware. */
+export function authenticatedUserId(req: Request): string {
+    if (!req.userId) throw new Error("Authenticated request has no user ID");
+    return req.userId;
+}
 
 export type AuthenticatedRequest = Request & { userId: string };
 

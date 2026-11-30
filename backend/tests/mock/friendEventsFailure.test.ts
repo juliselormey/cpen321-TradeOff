@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';
@@ -27,14 +28,14 @@ const spy = <T extends jest.SpyInstance>(s: T): T => { spies.push(s); return s; 
 async function start(): Promise<void> {
   server = http.createServer((_req, res) => { res.statusCode = 404; res.end(); });
   stop = attachFriendEvents(server);
-  await new Promise<void>((resolve) => server!.listen(0, '127.0.0.1', resolve));
-  url = `ws://127.0.0.1:${(server!.address() as AddressInfo).port}/api/friends/events`;
+  await new Promise<void>((resolve) => requireValue(server, 'HTTP server').listen(0, '127.0.0.1', resolve));
+  url = `ws://127.0.0.1:${(requireValue(server, 'HTTP server').address() as AddressInfo).port}/api/friends/events`;
 }
 const until = async (check: () => boolean | Promise<boolean>) => {
   for (let i = 0; i < 500; i++) { if (await check()) return; await new Promise((r) => setImmediate(r)); }
   throw new Error('condition never became true');
 };
-const openConnections = () => new Promise<number>((resolve) => server!.getConnections((_e, n) => resolve(n)));
+const openConnections = () => new Promise<number>((resolve) => requireValue(server, 'HTTP server').getConnections((_e, n) => resolve(n)));
 const nextMessage = (s: WebSocket) => new Promise<unknown>((resolve) => s.once('message', (d) => resolve(JSON.parse(String(d)))));
 const closed = (s: WebSocket) => new Promise<number>((resolve) => s.once('close', (code) => resolve(code)));
 const roundTrip = (s: WebSocket) => new Promise<void>((resolve) => { s.once('pong', () => resolve()); s.ping(); });
@@ -171,14 +172,14 @@ describe('Mocked: handshake edge cases', () => {
     await start();
     const on = jest.fn();
     const socket = { destroyed: false, on } as unknown as Duplex;
-    server!.emit('upgrade', { url: '/somewhere-else', headers: {} }, socket, Buffer.alloc(0));
+    requireValue(server, 'HTTP server').emit('upgrade', { url: '/somewhere-else', headers: {} }, socket, Buffer.alloc(0));
     expect(on).not.toHaveBeenCalled();
     expect(m(db.user.findUnique)).not.toHaveBeenCalled();
   });
 
   it('FEF-10 an upgrade request with no URL is ignored', async () => {
     await start();
-    expect(() => server!.emit('upgrade', { headers: {} }, { on: jest.fn() }, Buffer.alloc(0))).not.toThrow();
+    expect(() => requireValue(server, 'HTTP server').emit('upgrade', { headers: {} }, { on: jest.fn() }, Buffer.alloc(0))).not.toThrow();
     expect(m(db.user.findUnique)).not.toHaveBeenCalled();
   });
 
@@ -190,7 +191,7 @@ describe('Mocked: handshake edge cases', () => {
     clients.push(socket);
     const failed = new Promise<Error>((resolve) => socket.once('error', resolve));
     await until(() => m(db.user.findUnique).mock.calls.length > 0);
-    stop!();
+    requireValue(stop, 'server shutdown callback')();
     release({ id: 'u1', isBanned: false });
     expect((await failed).message).toBeTruthy();
   });
@@ -215,14 +216,14 @@ describe('Mocked: handshake edge cases', () => {
   it('FEF-13 a socket error during the handshake is swallowed and the connection still completes', async () => {
     await start();
     let raw: Duplex | undefined;
-    server!.prependListener('upgrade', (_req, socket) => { raw = socket; });
+    requireValue(server, 'HTTP server').prependListener('upgrade', (_req, socket) => { raw = socket; });
     let release: (user: unknown) => void = () => undefined;
     m(db.user.findUnique).mockReturnValue(new Promise((resolve) => { release = resolve; }));
     const socket = new WebSocket(url, { headers: { Authorization: `Bearer ${token()}` } });
     clients.push(socket);
     const ready = new Promise((resolve, reject) => { socket.once('error', reject); socket.once('message', (d) => resolve(JSON.parse(String(d)))); });
     await until(() => raw !== undefined && m(db.user.findUnique).mock.calls.length > 0);
-    expect(() => raw!.emit('error', new Error('ECONNRESET'))).not.toThrow();
+    expect(() => requireValue(raw, 'upgrade socket').emit('error', new Error('ECONNRESET'))).not.toThrow();
     release({ id: 'u1', isBanned: false });
     expect(await ready).toEqual(READY);
   });
@@ -244,9 +245,10 @@ describe('Mocked: handshake edge cases', () => {
 
     await connect();
     await until(() => accepted !== undefined);
-    const closed = new Promise<void>(resolve => accepted!.once('close', () => resolve()));
-    accepted!.emit('error', new Error('socket failed'));
+    const client = requireValue(accepted, 'accepted WebSocket');
+    const closed = new Promise<void>(resolve => client.once('close', () => resolve()));
+    client.emit('error', new Error('socket failed'));
     await closed;
-    expect(accepted!.readyState).toBe(WebSocket.CLOSED);
+    expect(client.readyState).toBe(WebSocket.CLOSED);
   });
 });

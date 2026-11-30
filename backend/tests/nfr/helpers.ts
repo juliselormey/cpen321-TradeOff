@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import express from 'express';
 import request from 'supertest';
 import { performance } from 'node:perf_hooks';
@@ -10,7 +11,7 @@ import { LIVE_SYMBOLS, STOCK_CATALOG } from '../../src/market/catalog';
 import { MarketProviderError, PricePoint, ProviderQuote } from '../../src/market/types';
 
 export const LIMIT_MS = 1000;
-export const SYMBOL = LIVE_SYMBOLS[0]!;
+export const SYMBOL = requireValue(LIVE_SYMBOLS[0], 'market symbol');
 export const ENDPOINTS = [
   '/api/market/stocks',
   `/api/market/stocks/${SYMBOL}`,
@@ -61,7 +62,7 @@ export async function measure(app: express.Express, endpoint: string): Promise<S
 export function percentile95(samples: Sample[]): number {
   if (!samples.length) throw new Error('Cannot calculate p95 without samples');
   const sorted = samples.map(sample => sample.elapsedMs).sort((a, b) => a - b);
-  return sorted[Math.ceil(sorted.length * 0.95) - 1]!;
+  return requireValue(sorted[Math.ceil(sorted.length * 0.95) - 1], '95th percentile sample');
 }
 
 export async function warm(app: express.Express): Promise<void> {

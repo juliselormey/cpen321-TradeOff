@@ -37,9 +37,12 @@ const sendReq = async (from: string, to: string) => {
   const user = await db.user.findUniqueOrThrow({ where: { id: to }, select: { username: true } });
   return as(from).post('/api/friends/requests', { username: user.username });
 };
-const incoming = async (id: string) => (await as(id).get('/api/friends/requests')).body.incoming;
-const outgoing = async (id: string) => (await as(id).get('/api/friends/requests')).body.outgoing;
-const friendsOf = async (id: string) => (await as(id).get('/api/friends')).body.friends.map((f: { user: { id: string } }) => f.user.id);
+const incoming = async (id: string) => (await as(id).get('/api/friends/requests')).body.incoming as unknown[];
+const outgoing = async (id: string) => (await as(id).get('/api/friends/requests')).body.outgoing as unknown[];
+const friendsOf = async (id: string) => {
+  const friends = (await as(id).get('/api/friends')).body.friends as { user: { id: string } }[];
+  return friends.map(f => f.user.id);
+};
 
 describe('Unmocked API: friend requests', () => {
   it('SOC-N1 send A→B: pending row, visible to both, nobody is a friend yet (UC-14)', async () => {
@@ -122,7 +125,9 @@ describe('Unmocked API: DELETE /api/friends/:id', () => {
 });
 
 describe('Unmocked API: GET /api/friends/leaderboard', () => {
-  const board = async (id: string, q = '') => (await as(id).get(`/api/friends/leaderboard${q}`)).body;
+  const board = async (id: string, q = '') => (await as(id).get(`/api/friends/leaderboard${q}`)).body as {
+    entries: { user: { id: string }; totalPortfolioValue: string }[];
+  };
 
   it('SOC-N10 contains the caller and accepted friends only, ranked by computed totals (UC-19)', async () => {
     await giveShares(B, T, 2, 100); // B: 500 + 2×100 = 700
@@ -138,7 +143,7 @@ describe('Unmocked API: GET /api/friends/leaderboard', () => {
   it('SOC-N11 the caller’s entry equals GET /api/portfolio totalValue', async () => {
     await giveShares(A, T, 3, 90);
     const total = (await as(A).get('/api/portfolio')).body.totalValue;
-    expect(Number((await board(A)).entries.find((e: { user: { id: string } }) => e.user.id === A).totalPortfolioValue)).toBe(total);
+    expect(Number((await board(A)).entries.find(e => e.user.id === A)?.totalPortfolioValue)).toBe(total);
   });
   it('SOC-N12 a removed friend disappears from the leaderboard', async () => {
     const f = await befriend(A, B);
@@ -209,7 +214,7 @@ describe('Unmocked API: who may change a friendship', () => {
   it('SOC-N21 the friends list shows only the other user’s public profile, from either side', async () => {
     await befriend(A, B);
     for (const [viewer, other] of [[A, B], [B, A]] as const) {
-      const user = (await as(viewer).get('/api/friends')).body.friends[0].user;
+      const user = (await as(viewer).get('/api/friends')).body.friends[0].user as { id: string };
       expect(user.id).toBe(other);
       expect(Object.keys(user).sort()).toEqual(['avatarUrl', 'displayName', 'id', 'username']);
     }

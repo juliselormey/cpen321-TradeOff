@@ -5,7 +5,7 @@ import { attachFriendEvents } from '../../src/realtime/friendEvents';
 import { authenticateBearer } from '../../src/middleware/auth';
 
 jest.mock('../../src/middleware/auth', () => ({
-  ...jest.requireActual('../../src/middleware/auth'),
+  ...jest.requireActual<typeof import('../../src/middleware/auth')>('../../src/middleware/auth'),
   authenticateBearer: jest.fn(),
 }));
 

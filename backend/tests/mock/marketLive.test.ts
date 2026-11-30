@@ -95,7 +95,7 @@ describe('Market WebSocket', () => {
 
   function next(socket: WebSocket): Promise<{ type: string; revision: number; stocks: { ticker: string; currentPrice: string | null; status: string }[] }> {
     return new Promise((resolve, reject) => {
-      socket.once('message', data => { resolve(JSON.parse(String(data))); });
+      socket.once('message', data => { resolve(JSON.parse(String(data)) as Awaited<ReturnType<typeof next>>); });
       socket.once('error', reject);
     });
   }

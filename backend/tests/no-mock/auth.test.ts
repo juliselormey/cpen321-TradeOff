@@ -126,7 +126,7 @@ describe('Unmocked API: profile read and update', () => {
   it('AUTH-N16 GET /me exposes only the editable profile fields', async () => {
     const id = await createUser();
     const res = await request(app).get('/api/auth/me').set(bearer(id));
-    expect(Object.keys(res.body.user).sort()).toEqual(['displayName', 'email', 'id', 'username']);
+    expect(res.body.user).toEqual({displayName: expect.any(String), email: expect.any(String), id, username: expect.any(String),});
   });
   it('AUTH-N17 name is trimmed and username is lower-cased before saving', async () => {
     const id = await createUser();

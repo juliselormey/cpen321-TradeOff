@@ -38,7 +38,10 @@ afterEach(async () => {
 function nextMessage(client: WebSocket): Promise<{ type: string; revision: number; stocks: MarketStock[] }> {
     return new Promise((resolve, reject) => {
         client.once('error', reject);
-        client.once('message', data => { client.off('error', reject); resolve(JSON.parse(String(data))); });
+        client.once('message', data => {
+            client.off('error', reject);
+            resolve(JSON.parse(String(data)) as Awaited<ReturnType<typeof nextMessage>>);
+        });
     });
 }
 function connect(): WebSocket {

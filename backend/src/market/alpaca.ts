@@ -105,7 +105,7 @@ export class AlpacaProvider implements QuoteProvider {
     }
     try {
       // eslint-disable-next-line security/detect-non-literal-uri
-      const res = await axios.get(`${BASE_URL}${path}`, {
+      const res = await axios.get<unknown>(`${BASE_URL}${path}`, {
         params,
         headers: { 'APCA-API-KEY-ID': key, 'APCA-API-SECRET-KEY': secret },
         timeout: 4_000,

@@ -1,7 +1,7 @@
 import { verifyGoogleToken } from '../../src/auth/service';
 
 // Mocked: Google (external). The OAuth2Client's network call is replaced; our own parsing is real.
-const mockVerifyIdToken = jest.fn();
+const mockVerifyIdToken = jest.fn<Promise<ReturnType<typeof ticket>>, unknown[]>();
 jest.mock('google-auth-library', () => ({
   // Resolved lazily: the service builds its client while it is being imported.
   OAuth2Client: jest.fn().mockImplementation(() => ({ verifyIdToken: (...args: unknown[]) => mockVerifyIdToken(...args) })),

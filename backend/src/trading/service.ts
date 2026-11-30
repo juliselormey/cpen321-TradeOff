@@ -105,7 +105,7 @@ async function placeOrderTx(tx: Tx, userId: string, o: OrderInput, price: Prisma
         ownedQuantity: (pos?.quantity ?? ZERO).toNumber(),
         availableQuantity: available.toNumber(),
         message: fills
-            ? `${o.type} ${o.side} filled @ $${price}`
-            : `${o.type} ${o.side} placed @ $${limit} (${o.side === "BUY" ? "funds" : "shares"} reserved)`,
+            ? `${o.type} ${o.side} filled @ $${price.toString()}`
+            : `${o.type} ${o.side} placed @ $${limit?.toString() ?? "null"} (${o.side === "BUY" ? "funds" : "shares"} reserved)`,
     };
 }

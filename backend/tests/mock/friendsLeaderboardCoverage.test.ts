@@ -29,7 +29,12 @@ beforeEach(() => {
 describe('Mocked leaderboard ranking tie and unavailable-total cases', () => {
   const leaderboard = async (rows: ReturnType<typeof row>[]) => {
     jest.mocked(db.user.findMany).mockResolvedValue(rows as never);
-    return (await request(app).get('/api/friends/leaderboard').set('Authorization', auth())).body.entries;
+    return (await request(app).get('/api/friends/leaderboard').set('Authorization', auth())).body.entries as {
+      user: { id: string };
+      returnPercent: number | null;
+      cashBalance: string | null;
+      totalPortfolioValue: string | null;
+    }[];
   };
 
   it('ranks equal valid totals with the caller first, then by ID', async () => {
@@ -48,8 +53,8 @@ describe('Mocked leaderboard ranking tie and unavailable-total cases', () => {
   it('orders unavailable totals by caller then ID and handles a zero starting balance', async () => {
     const entries = await leaderboard([row('b', null), row('you', 0), row('a', null)]);
     expect(entries.map((entry: { user: { id: string } }) => entry.user.id)).toEqual(['you', 'a', 'b']);
-    expect(entries[0].returnPercent).toBeNull();
-    expect(entries[1].cashBalance).toBeNull();
-    expect(entries[1].totalPortfolioValue).toBeNull();
+    expect(entries[0]?.returnPercent).toBeNull();
+    expect(entries[1]?.cashBalance).toBeNull();
+    expect(entries[1]?.totalPortfolioValue).toBeNull();
   });
 });

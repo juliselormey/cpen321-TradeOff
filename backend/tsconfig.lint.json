@@ -4,5 +4,5 @@
     "rootDir": "scripts",
     "outDir": ".lint-tools"
   },
-  "include": ["scripts/**/*.ts"]
+  "include": ["scripts/lint.ts"]
 }

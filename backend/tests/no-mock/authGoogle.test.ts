@@ -8,7 +8,7 @@ import { db, resetDb } from '../helpers/fixtures';
 
 // Only Google (external) is mocked, and only the token verification. Everything else is the real app and MySQL.
 jest.mock('../../src/auth/service', () => ({
-  ...jest.requireActual('../../src/auth/service'),
+  ...jest.requireActual<typeof import('../../src/auth/service')>('../../src/auth/service'),
   verifyGoogleToken: jest.fn(),
 }));
 
@@ -25,8 +25,9 @@ describe('Unmocked API: POST /api/auth/google (verified Google identity)', () =>
     google.mockResolvedValue(identity({ name: 'Ada' }) as never);
     const res = await signIn();
     expect(res.status).toBe(200);
-    expect(typeof res.body.accessToken).toBe('string');
-    const decoded = jwt.decode(res.body.accessToken);
+    const { accessToken } = res.body as { accessToken: string };
+    expect(typeof accessToken).toBe('string');
+    const decoded = jwt.decode(accessToken);
     if (!decoded || typeof decoded === 'string' || typeof decoded.sub !== 'string') {
       throw new Error('Sign-in token is missing its user ID');
     }

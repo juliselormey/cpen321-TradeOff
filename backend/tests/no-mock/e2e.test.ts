@@ -123,7 +123,7 @@ describe('Unmocked: e2e snapshots and reset', () => {
     await setup(id);
     const res = await request(e2eApp()).get(path).set(bearer(id));
     expect(res.status).toBe(200);
-    expect(Object.keys(res.body).sort()).toEqual(['accounts', 'friendships', 'orders', 'positions', 'trades']);
+    expect(Object.keys(res.body as object).sort()).toEqual(['accounts', 'friendships', 'orders', 'positions', 'trades']);
     expect(res.body.accounts.length).toBeGreaterThanOrEqual(8);
     expect(res.body.accounts.some((a: { userId: string }) => a.userId === stranger)).toBe(false);
     expect(res.body.positions.some((p: { userId: string }) => p.userId === stranger)).toBe(false);

@@ -8,7 +8,7 @@ import { expectError } from '../helpers/testkit';
 // Sign-in behaviour against a real database lives in unmocked/authGoogle.test.ts.
 jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/auth/service', () => ({
-  ...jest.requireActual('../../src/auth/service'),
+  ...jest.requireActual<typeof import('../../src/auth/service')>('../../src/auth/service'),
   verifyGoogleToken: jest.fn(),
 }));
 

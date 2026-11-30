@@ -12,7 +12,7 @@ import { LIVE_SYMBOLS } from '../../src/market/catalog';
 // in the unmocked suite; this file proves each route degrades to a clean error instead of crashing.
 jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/market/service', () => ({
-  ...jest.requireActual('../../src/market/service'),
+  ...jest.requireActual<typeof import('../../src/market/service')>('../../src/market/service'),
   marketService: { getStock: jest.fn() },
 }));
 

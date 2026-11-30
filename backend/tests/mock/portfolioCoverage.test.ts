@@ -8,7 +8,7 @@ import { mockTransactions } from '../helpers/mockDb';
 
 jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/market/service', () => ({
-  ...jest.requireActual('../../src/market/service'),
+  ...jest.requireActual<typeof import('../../src/market/service')>('../../src/market/service'),
   marketService: { getStock: jest.fn() },
 }));
 

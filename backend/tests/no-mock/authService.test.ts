@@ -43,7 +43,7 @@ describe('Unmocked: Google identity → user (findOrCreateUser)', () => {
 
 describe('Unmocked: access tokens (issueAccessToken)', () => {
   it('AUTHSVC-N4 the token identifies the user, expires in the future, and is accepted by the API', async () => {
-    const user = await findOrCreateUser(identity());
+    const user: { id: string } = await findOrCreateUser(identity());
     const token = issueAccessToken(user.id);
     const decoded = jwt.verify(token, requireEnv('JWT_SECRET')) as jwt.JwtPayload;
     expect(decoded.sub).toBe(user.id);
@@ -54,7 +54,7 @@ describe('Unmocked: access tokens (issueAccessToken)', () => {
   });
 
   it('AUTHSVC-N5 tokens are bound to the server secret', async () => {
-    const user = await findOrCreateUser(identity());
+    const user: { id: string } = await findOrCreateUser(identity());
     expect(() => jwt.verify(issueAccessToken(user.id), 'not-the-secret')).toThrow();
   });
 });
@@ -66,7 +66,7 @@ describe('Unmocked: auth service details', () => {
     expect((await db.user.findUniqueOrThrow({ where: { id: user.id }, include: { account: true } })).account).not.toBeNull();
   });
   it('AUTHSVC-N7 access tokens last fifteen minutes', async () => {
-    const user = await findOrCreateUser(identity());
+    const user: { id: string } = await findOrCreateUser(identity());
     const decoded = jwt.verify(issueAccessToken(user.id), requireEnv('JWT_SECRET'));
     if (typeof decoded === 'string' || typeof decoded.exp !== 'number' || typeof decoded.iat !== 'number') {
       throw new Error('Access token is missing numeric expiry or issue time');

@@ -10,7 +10,7 @@ export interface OrderToFill {
     ticker: string;
     side: "BUY" | "SELL";
     quantity: Prisma.Decimal;
-    limitPrice: Prisma.Decimal | null;
+    limitPrice: { valueOf(): string } | null;
 }
 interface SerializableOptions {
     isolationLevel: "Serializable";
@@ -88,7 +88,7 @@ export async function fillOrder(tx: Tx, order: OrderToFill, price: Prisma.Decima
 
     if (side === "BUY") {
         // Cash held at placement: limit orders hold at the limit, market orders (no limit) at the fill price.
-        const refund = qty.mul(order.limitPrice ?? price).minus(cost);
+        const refund = qty.mul(order.limitPrice?.valueOf() ?? price.valueOf()).minus(cost);
         if (!refund.isZero()) {
             await tx.account.update({ where: { userId }, data: { cashBalance: { increment: refund } } });
         }

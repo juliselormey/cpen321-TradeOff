@@ -74,16 +74,19 @@ describe('Unmocked: requireAuth and authenticatedHandler', () => {
   });
 
   beforeEach(() => guarded.mockClear());
-  const token = (id: string) => header(jwt.sign({ sub: id }, secret(), { expiresIn: '5m' }));
+  const token = (id: string): string => {
+    const signed: string = jwt.sign({ sub: id }, secret(), { expiresIn: '5m' });
+    return header(signed);
+  };
 
   it.each(['/plain', '/wrapped'])('MW-N5 %s runs the handler with the caller’s user id', async (path) => {
-    const id = await createUser();
+    const id: string = await createUser();
     const res = await request(app).get(path).set('Authorization', token(id));
     expect(res.status).toBe(200);
     expect(res.body).toEqual({ userId: id });
   });
   it.each(['/plain', '/wrapped'])('MW-N6 %s answers 401 or 403 as JSON and never runs the handler', async (path) => {
-    const banned = await createUser();
+    const banned: string = await createUser();
     await db.user.update({ where: { id: banned }, data: { isBanned: true } });
     expect((await request(app).get(path)).body).toEqual({ error: 'Unauthorized' });
     expect((await request(app).get(path).set('Authorization', 'Bearer junk')).body).toEqual({ error: 'Invalid or expired token' });
@@ -93,7 +96,7 @@ describe('Unmocked: requireAuth and authenticatedHandler', () => {
     expect(guarded).not.toHaveBeenCalled();
   });
   it('MW-N7 an error thrown by an authenticatedHandler goes to the error handler', async () => {
-    const id = await createUser();
+    const id: string = await createUser();
     const res = await request(app).get('/wrapped-fails').set('Authorization', token(id));
     expect(res.status).toBe(500);
     expect(res.body).toEqual({ error: 'handler exploded' });

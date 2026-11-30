@@ -166,7 +166,7 @@ describe('Unmocked: limit order notifications and bad data', () => {
     expect((await getOrder(order.id))?.status).toBe('PENDING');
   });
   it('LW-N12 a limit order without a limit price is never filled', async () => {
-    const order = await db.order.create({ data: { userId: A, ticker: T, side: 'BUY', type: 'LIMIT', status: 'PENDING', quantity: 1 } });
+    const order: { id: string } = await db.order.create({ data: { userId: A, ticker: T, side: 'BUY', type: 'LIMIT', status: 'PENDING', quantity: 1 } });
     setPrice(1);
     expect(await tick()).toEqual({ processedCount: 1, filledCount: 0 });
     expect((await getOrder(order.id))?.status).toBe('PENDING');

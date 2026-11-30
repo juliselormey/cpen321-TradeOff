@@ -5,8 +5,10 @@ import { notifyUser } from "../firebase/notifier";
 
 let running = false;
 
-const crosses = (order: OrderToFill, price: Prisma.Decimal) =>
-    order.limitPrice != null && (order.side === "BUY" ? price.lte(order.limitPrice) : price.gte(order.limitPrice));
+function crosses(order: OrderToFill, price: Prisma.Decimal): boolean {
+    const limit = order.limitPrice?.valueOf();
+    return limit !== undefined && (order.side === "BUY" ? price.lte(limit) : price.gte(limit));
+}
 
 export async function processPendingLimitOrders() {
     if (running) return { processedCount: 0, filledCount: 0 }; // don't overlap runs

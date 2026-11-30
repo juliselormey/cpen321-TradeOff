@@ -19,7 +19,7 @@ authRouter.post("/google", asyncHandler(async (req, res) => {
         return;
     }
 
-    const user = await findOrCreateUser(google);
+    const user: { id: string; isBanned: boolean } = await findOrCreateUser(google);
     if (user.isBanned) {
         res.status(403).json({ error: "Account is banned" });
         return;

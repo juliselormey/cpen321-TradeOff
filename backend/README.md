@@ -38,3 +38,25 @@ These use the existing server and do not start another one.
 Common commands: `npm run typecheck`, `npm run build`, `npm run lint`,
 and `npm test`. See [Testing](../documentation/Testing.md) for each suite's setup.
 Use Node.js 22.x and npm 10.x as specified in package.json.
+
+## Dependency-aware unsafe-return checks
+
+Run `npm ci` and `npm run lint:unsafe-returns` from `backend`. Installation generates
+Prisma's client through `postinstall`. The check runs TypeScript first, then applies
+`no-unsafe-return` to application code and tests with the installed dependency types.
+It does not connect to the database or replace the broader `npm run lint` check.
+Client generation needs a syntactically valid `DATABASE_URL`; local app setup already
+provides it through `.env`.
+
+The `Dependency-aware TypeScript analysis` GitHub workflow runs this check on PRs.
+To send dependency-aware ESLint results to Codacy, a repository administrator must:
+
+1. Add a Codacy repository token as the GitHub Actions secret `CODACY_PROJECT_TOKEN`.
+2. In Codacy, enable **Run analysis on your build server** for ESLint 8.
+3. Rerun the workflow for the PR's current head commit.
+
+Keep the repository's ESLint patterns enabled. The workflow installs dependencies
+and generates Prisma types before Codacy analysis, and uploads results for the PR
+head commit. Without the token, local checks still run but Codacy receives no upload.
+
+See [Codacy's build-server ESLint setup](https://docs.codacy.com/repositories-configure/local-analysis/running-eslint/).

@@ -1,0 +1,43 @@
+name: Dependency-aware TypeScript analysis
+
+on:
+  pull_request:
+    branches: [main, master, dev]
+  push:
+    branches: [main, master, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  analyze:
+    runs-on: ubuntu-latest
+    env:
+      DATABASE_URL: mysql://analysis:analysis@127.0.0.1:3306/tradeoff_analysis
+      CODACY_PROJECT_TOKEN: ${{ secrets.CODACY_PROJECT_TOKEN }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - name: Install dependencies and generate Prisma types
+        working-directory: backend
+        run: npm ci
+      - name: Check types and unsafe returns
+        working-directory: backend
+        run: npm run lint:unsafe-returns
+      - name: Run and upload dependency-aware Codacy ESLint analysis
+        if: env.CODACY_PROJECT_TOKEN != ''
+        uses: codacy/analysis-cli-action@v1
+        with:
+          project-token: ${{ secrets.CODACY_PROJECT_TOKEN }}
+          tool: eslint8
+          upload: true
+      - name: Explain missing Codacy connection
+        if: env.CODACY_PROJECT_TOKEN == ''
+        run: echo 'Local type checks passed. Add CODACY_PROJECT_TOKEN and enable build-server ESLint analysis in Codacy to upload dependency-aware results.'

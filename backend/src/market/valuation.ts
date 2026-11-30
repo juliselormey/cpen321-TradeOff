@@ -1,8 +1,8 @@
+import type { Decimal } from "@prisma/client/runtime/client";
 import { STARTING_BALANCE } from "../config/trading";
 import { Prisma } from "../generated/prisma/client";
 import { marketService } from "./service";
 
-type Decimal = Prisma.Decimal;
 const ZERO = new Prisma.Decimal(0);
 export { STARTING_BALANCE } from "../config/trading";
 

@@ -36,46 +36,45 @@ object NotificationRegistration {
             }
     }
 
-    suspend fun upload(context: Context, installationId: String) {
-        mutex.withLock {
-            if (!SessionManager.isLoggedIn(context) || !isEnabled(context)) return@withLock
+    suspend fun upload(context: Context, installationId: String) = mutex.withLock {
+        uploadDevice(context, installationId)
+    }
 
-            val preferences = context.getSharedPreferences(
-                PREF_NAME,
-                Context.MODE_PRIVATE
-            )
+    private suspend fun uploadDevice(context: Context, installationId: String) {
+        if (!SessionManager.isLoggedIn(context) || !isEnabled(context)) return
 
-            try {
-                val api = ApiClient.create(context)
-                val previousId = preferences.getString(KEY_FID, null)
+        val preferences = context.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE)
 
-                if (previousId != null && previousId != installationId) {
-                    val removal = api.unregisterNotificationDevice(
-                        NotificationDeviceRequest(previousId)
-                    )
+        try {
+            val api = ApiClient.create(context)
+            val previousId = preferences.getString(KEY_FID, null)
 
-                    if (!removal.isSuccessful) {
-                        Log.w(TAG, "Previous device removal failed: ${removal.code()}")
-                        return@withLock
-                    }
-                }
-
-                preferences.edit()
-                    .putString(KEY_FID, installationId)
-                    .apply()
-
-                val response = api.registerNotificationDevice(
-                    NotificationDeviceRequest(installationId)
+            if (previousId != null && previousId != installationId) {
+                val removal = api.unregisterNotificationDevice(
+                    NotificationDeviceRequest(previousId)
                 )
 
-                if (response.code() == 409) {
-                    resetInstallation(context, installationId)
-                } else if (!response.isSuccessful) {
-                    Log.w(TAG, "Device registration failed: ${response.code()}")
+                if (!removal.isSuccessful) {
+                    Log.w(TAG, "Previous device removal failed: ${removal.code()}")
+                    return
                 }
-            } catch (e: IOException) {
-                com.example.cpen321application.util.SafeDiagnostics.failure("Device registration failed", e)
             }
+
+            preferences.edit()
+                .putString(KEY_FID, installationId)
+                .apply()
+
+            val response = api.registerNotificationDevice(
+                NotificationDeviceRequest(installationId)
+            )
+
+            if (response.code() == 409) {
+                resetInstallation(context, installationId)
+            } else if (!response.isSuccessful) {
+                Log.w(TAG, "Device registration failed: ${response.code()}")
+            }
+        } catch (e: IOException) {
+            com.example.cpen321application.util.SafeDiagnostics.failure("Device registration failed", e)
         }
     }
 

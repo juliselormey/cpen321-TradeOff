@@ -5,19 +5,20 @@ import { marketService, MarketService } from './service';
 export function startMarketRefresh(service: MarketService = marketService): () => void {
   let stopped = false;
   const timers = new Set<NodeJS.Timeout>();
+  const reportLoopFailure = (error: unknown): void => { console.error('Market refresh loop failed', error); };
   const loop = async (refresh: () => Promise<void>, interval: number): Promise<void> => {
     try { await refresh(); }
     catch (error: unknown) { console.error('Market refresh failed', error); }
     if (stopped) return;
     const timer = setTimeout(() => {
       timers.delete(timer);
-      void loop(refresh, interval);
+      loop(refresh, interval).catch(reportLoopFailure);
     }, interval);
     timer.unref();
     timers.add(timer);
   };
-  void loop(() => service.refreshQuotes(), REFRESH_INTERVAL_MS);
-  void loop(() => service.refreshHistories(), HISTORY_TTL_MS);
+  loop(() => service.refreshQuotes(), REFRESH_INTERVAL_MS).catch(reportLoopFailure);
+  loop(() => service.refreshHistories(), HISTORY_TTL_MS).catch(reportLoopFailure);
   return () => {
     stopped = true;
     for (const timer of timers) clearTimeout(timer);

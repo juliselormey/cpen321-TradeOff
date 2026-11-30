@@ -39,7 +39,7 @@ export function attachFriendEvents(server: Server): () => void {
         if (request.url?.split('?')[0] !== '/api/friends/events') return;
         const ignoreSocketError = (): void => {};
         socket.on('error', ignoreSocketError);
-        void authenticateBearer(request.headers.authorization).then(session => {
+        authenticateBearer(request.headers.authorization).then(session => {
             if (socket.destroyed) return;
             if (stopped) { socket.destroy(); return; }
             if (session.expiresAt !== undefined && session.expiresAt <= Date.now()) {

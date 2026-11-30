@@ -1,6 +1,6 @@
 import { STARTING_BALANCE } from "../config/trading";
 import { Router } from 'express';
-import { requireAuth } from '../middleware/auth';
+import { requireAuth, authenticatedUserId } from '../middleware/auth';
 import { db } from '../prisma/db';
 import { asyncHandler } from '../util/asyncHandler';
 import { createHash } from 'node:crypto';
@@ -9,7 +9,9 @@ import { createHash } from 'node:crypto';
 export function createE2ERouter(): Router {
     const router = Router();
     if (process.env.E2E_ENABLED !== 'true') return router;
-    const database = new URL(process.env.DATABASE_URL!).pathname.slice(1);
+    const databaseUrl = process.env.DATABASE_URL;
+    if (!databaseUrl) throw new Error('E2E_ENABLED requires DATABASE_URL.');
+    const database = new URL(databaseUrl).pathname.slice(1);
     if (!/^tradeoff_e2e_[a-z0-9_]+$/.test(database)) {
         throw new Error('E2E_ENABLED requires a disposable tradeoff_e2e_<name> database.');
     }
@@ -20,7 +22,7 @@ export function createE2ERouter(): Router {
     // This suite needs many independent participants. They are real database records,
     // never replacement API responses or replacement market prices.
     router.post('/leaderboard/setup', requireAuth, asyncHandler(async (req, res) => {
-        const userId = req.userId!;
+        const userId = authenticatedUserId(req);
         const prefix = fixturePrefix(userId);
         const participantCount = req.body?.empty === true ? 0 : 8;
         const users = await db.$transaction(async tx => {
@@ -54,13 +56,13 @@ export function createE2ERouter(): Router {
         res.json({ ready: true, users });
     }));
     router.post('/leaderboard/cleanup', requireAuth, asyncHandler(async (req, res) => {
-        const userId = req.userId!;
+        const userId = authenticatedUserId(req);
         await db.user.deleteMany({ where: { googleSub: { startsWith: fixturePrefix(userId) } } });
         await db.user.updateMany({ where: { id: userId, username: temporaryUsername(userId) }, data: { username: null } });
         res.json({ ready: true });
     }));
     router.get(['/account/snapshot', '/leaderboard/snapshot'], requireAuth, asyncHandler(async (req, res) => {
-        const userId = req.userId!;
+        const userId = authenticatedUserId(req);
         const ids = (await db.user.findMany({ where: { OR: [
             { id: userId }, { googleSub: { startsWith: fixturePrefix(userId) } },
         ] }, select: { id: true } })).map(user => user.id);
@@ -75,7 +77,7 @@ export function createE2ERouter(): Router {
     }));
     router.post('/account/reset', requireAuth, asyncHandler(async (req, res) => {
         // Never accept a user ID from the caller: reset only the authenticated account.
-        const userId = req.userId!;
+        const userId = authenticatedUserId(req);
         const fresh = { cashBalance: 10000, startingBalance: 10000 };
         await db.$transaction(async tx => {
             await tx.order.deleteMany({ where: { userId } });

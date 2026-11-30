@@ -66,7 +66,8 @@ async function placeOrderTx(tx: Tx, userId: string, o: OrderInput, price: Prisma
     const qty = new Prisma.Decimal(o.quantity);
     const limit = o.limitPrice != null ? new Prisma.Decimal(o.limitPrice) : null;
     // A limit order always has a limit price (validated in parseOrder).
-    const fills = o.type === "MARKET" || (o.side === "BUY" ? price.lte(limit!) : price.gte(limit!));
+    if (o.type === "LIMIT" && limit === null) throw new OrderError(400, "Limit price is required for limit orders");
+    const fills = o.type === "MARKET" || (limit !== null && (o.side === "BUY" ? price.lte(limit) : price.gte(limit)));
 
     const account = await tx.account.upsert({
         where: { userId },

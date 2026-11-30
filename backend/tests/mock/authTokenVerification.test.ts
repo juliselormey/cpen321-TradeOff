@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import { OAuth2Client } from 'google-auth-library';
 import { verifyGoogleToken, findOrCreateUser } from '../../src/auth/service';
 import { db } from '../../src/prisma/db';
@@ -6,7 +7,7 @@ import { STARTING_BALANCE } from '../../src/config/trading';
 jest.mock('google-auth-library', () => ({ OAuth2Client: jest.fn(() => ({ verifyIdToken: jest.fn() })) }));
 jest.mock('../../src/prisma/db', () => ({ db: { user: { findUnique: jest.fn(), create: jest.fn() } } }));
 
-const verifier = (jest.mocked(OAuth2Client).mock.results[0]!.value as { verifyIdToken: jest.Mock }).verifyIdToken;
+const verifier = (requireValue(jest.mocked(OAuth2Client).mock.results[0], 'OAuth client constructor result').value as { verifyIdToken: jest.Mock }).verifyIdToken;
 const originalMode = process.env.NODE_ENV;
 beforeEach(() => jest.clearAllMocks());
 afterEach(() => { process.env.NODE_ENV = originalMode; });

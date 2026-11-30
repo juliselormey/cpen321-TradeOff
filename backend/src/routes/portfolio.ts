@@ -12,7 +12,7 @@ export const portfolioRouter = Router();
  * pending orders and recent trades. Returns 503 when a held stock's price is unavailable (UC-13 3a).
  */
 portfolioRouter.get("/", authenticatedHandler(async (req, res) => {
-    const userId = req.userId!;
+    const userId = req.userId;
 
     try {
         const [account, positions, recentTrades, pendingOrders] = await db.$transaction(async tx => Promise.all([

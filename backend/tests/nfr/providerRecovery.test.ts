@@ -1,3 +1,4 @@
+import { requireValue } from '../helpers/requireValue';
 import { MarketService, marketService } from '../../src/market/service';
 import { HISTORY_TTL_MS, REFRESH_INTERVAL_MS } from '../../src/market/catalog';
 import { getServerPrice } from '../../src/trading/settlement';
@@ -52,7 +53,7 @@ test('NFR-3: provider recovery respects retry delay and refreshes the same insta
   const f = await expiredOutage();
   f.state.fail = false;
   f.state.price = 125;
-  const retryAt = Math.max(Date.parse(f.stale.retryAt!), Date.parse(f.stale.history!.retryAt!));
+  const retryAt = Math.max(Date.parse(requireValue(f.stale.retryAt, 'quote retry time')), Date.parse(requireValue(f.stale.history?.retryAt, 'history retry time')));
   expect(retryAt).toBeGreaterThan(Date.now());
   await jest.advanceTimersByTimeAsync(retryAt - Date.now() - 1);
   const before = await f.service.getStock(SYMBOL);
@@ -69,7 +70,7 @@ test('NFR-3: provider recovery respects retry delay and refreshes the same insta
   expect(recovered.history?.status).toBe('ok');
   expect(recovered.history?.error).toBeNull();
   expect(recovered.history?.points).toContainEqual(expect.objectContaining({ price: 124 }));
-  expect(Date.parse(recovered.fetchedAt!)).toBeGreaterThan(Date.parse(f.fresh.fetchedAt!));
+  expect(Date.parse(requireValue(recovered.fetchedAt, 'recovered quote timestamp'))).toBeGreaterThan(Date.parse(requireValue(f.fresh.fetchedAt, 'fresh quote timestamp')));
   expect(f.provider.fetchQuotes).toHaveBeenCalledTimes(3);
   expect(f.provider.fetchHistories).toHaveBeenCalledTimes(3);
 });
@@ -80,7 +81,7 @@ test('NFR-3: trading rejects stale quotes and resumes with a recovered quote', a
   await expect(getServerPrice(SYMBOL)).rejects.toMatchObject({ status: 503 });
   f.state.fail = false;
   f.state.price = 125;
-  await jest.advanceTimersByTimeAsync(Date.parse(f.stale.retryAt!) - Date.now() + 1);
+  await jest.advanceTimersByTimeAsync(Date.parse(requireValue(f.stale.retryAt, 'quote retry time')) - Date.now() + 1);
   expect((await getServerPrice(SYMBOL)).toNumber()).toBe(125);
 });
 
@@ -113,7 +114,7 @@ test('NFR-3: cold cache recovers and portfolio valuation uses the newly retrieve
   expect(missing.status).toBe('unavailable');
   f.state.fail = false;
   f.state.price = 125;
-  const retryAt = Math.max(Date.parse(missing.retryAt!), Date.parse(missing.history!.retryAt!));
+  const retryAt = Math.max(Date.parse(requireValue(missing.retryAt, 'cold quote retry time')), Date.parse(requireValue(missing.history?.retryAt, 'cold history retry time')));
   await jest.advanceTimersByTimeAsync(retryAt - Date.now() + 1);
   useService(f.service);
   const prices = await loadPrices([SYMBOL]);

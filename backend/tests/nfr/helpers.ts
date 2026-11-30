@@ -77,7 +77,7 @@ export async function warm(app: express.Express): Promise<void> {
   }
 }
 
-export function report(requirement: string, samples: Sample[], users: number): void {
+export function report(requirement: 'NFR-1' | 'NFR-2', samples: Sample[], users: number): void {
   const summaries = ENDPOINTS.map(endpoint => {
     const group = samples.filter(sample => sample.endpoint === endpoint);
     return { endpoint, requests: group.length, p95Ms: percentile95(group),
@@ -86,12 +86,17 @@ export function report(requirement: string, samples: Sample[], users: number): v
   });
   const output = resolve(__dirname, '../../reports/nfr');
   mkdirSync(output, { recursive: true });
-  writeFileSync(resolve(output, `${requirement}.json`), JSON.stringify({
+  const contents = JSON.stringify({
     requirement, recordedAt: new Date().toISOString(), simulatedUsers: users, thresholdMs: LIMIT_MS,
     environment: { node: process.version, os: `${platform()} ${release()}`, cpu: cpus()[0]?.model },
     scope: 'Local Supertest HTTP, real router/cache/serialization, stubbed provider, no coverage instrumentation',
     summaries, samples,
-  }, null, 2));
+  }, null, 2);
+  if (requirement === 'NFR-1') {
+    writeFileSync(resolve(output, 'NFR-1.json'), contents);
+  } else {
+    writeFileSync(resolve(output, 'NFR-2.json'), contents);
+  }
   for (const summary of summaries) {
     console.info('%j', { requirement, ...summary });
   }

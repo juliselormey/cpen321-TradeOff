@@ -8,7 +8,7 @@ const acct = (cash: number, starting: number) => ({ cashBalance: dec(cash), star
 describe('valuePortfolio', () => {
   it('VAL-1 defaults to the starting balance when the user has no account', () => {
     const v = valuePortfolio({ account: null, positions: [], pendingBuyOrders: [] }, new Map());
-    expect(v.totalValue.equals(STARTING_BALANCE)).toBe(true);
+    expect(v.totalValue.toString()).toBe(STARTING_BALANCE.toString());
     expect(v.profitLoss.toString()).toBe('0');
     expect(v.returnPercent?.toString()).toBe('0');
   });

@@ -2,9 +2,9 @@ import { HISTORY_TTL_MS, REFRESH_INTERVAL_MS } from '../../src/market/catalog';
 import { startMarketRefresh } from '../../src/market/refreshWorker';
 import { MarketService } from '../../src/market/service';
 
-function deferred<T>() {
-  let resolvePromise!: (value: T) => void;
-  const promise = new Promise<T>(resolve => { resolvePromise = resolve; });
+function deferred() {
+  let resolvePromise!: () => void;
+  const promise = new Promise<void>(resolve => { resolvePromise = resolve; });
   return { promise, resolve: resolvePromise };
 }
 
@@ -46,7 +46,7 @@ describe('market refresh worker scheduling', () => {
   });
 
   it('does not reschedule an in-flight refresh after stopping', async () => {
-    const pending = deferred<void>();
+    const pending = deferred();
     const service = {
       refreshQuotes: jest.fn(() => pending.promise),
       refreshHistories: jest.fn().mockResolvedValue(undefined),

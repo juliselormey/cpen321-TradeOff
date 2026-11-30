@@ -11,21 +11,41 @@ const quote = (price = 100): ProviderQuote => ({
 });
 const history: PricePoint[] = [{ timestamp: new Date(START).toISOString(), price: 99 }];
 
+/** Fresh provider mocks for each test; individual cases can override quote batches. */
+function providerFixture(fetchQuotes?: QuoteProvider['fetchQuotes']) {
+  const fetchHistories = jest.fn((symbols: readonly string[]) =>
+    Promise.resolve(Object.fromEntries(symbols.map(symbol => [symbol, history]))));
+  const provider: QuoteProvider = {
+    fetchQuote: jest.fn(() => Promise.resolve(quote())),
+    fetchHistory: jest.fn(() => Promise.resolve(history)),
+    fetchHistories,
+    ...(fetchQuotes ? { fetchQuotes } : {}),
+  };
+  return { provider, fetchHistories };
+}
+
 describe('market service refresh and cache behavior', () => {
+  it.each([
+    [null, 'PROVIDER_UNAVAILABLE'],
+    ['provider offline', 'PROVIDER_UNAVAILABLE'],
+    [new MarketProviderError('PROVIDER_RATE_LIMITED', 'Rate limited', 12_000), 'PROVIDER_RATE_LIMITED'],
+  ] as const)('handles a rejected quote batch (%p) and preserves provider error codes', async (reason, code) => {
+    const fetchQuotes = jest.fn().mockRejectedValue(reason);
+    const { provider } = providerFixture(fetchQuotes);
+    const service = new MarketService(provider, () => START);
+    await expect(service.getStock('AAPL')).resolves.toMatchObject({
+      status: 'unavailable', error: { code },
+    });
+    expect(fetchQuotes).toHaveBeenCalledTimes(1);
+  });
+
+
   it('warms batch caches, reads them without fetching, and notifies only active listeners', async () => {
     let now = START;
     const fetchQuotes = jest.fn((symbols: readonly string[]) =>
       Promise.resolve().then(() => Object.fromEntries(symbols.map(symbol => [symbol, quote()])))
     );
-    const fetchHistories = jest.fn((symbols: readonly string[]) =>
-      Promise.resolve().then(() => Object.fromEntries(symbols.map(symbol => [symbol, history])))
-    );
-    const provider: QuoteProvider = {
-      fetchQuote: jest.fn(() => Promise.resolve(quote())),
-      fetchHistory: jest.fn(() => Promise.resolve(history)),
-      fetchQuotes,
-      fetchHistories,
-    };
+    const { provider, fetchHistories } = providerFixture(fetchQuotes);
     const service = new MarketService(provider, () => now);
     const listener = jest.fn();
 
@@ -87,15 +107,7 @@ describe('market service refresh and cache behavior', () => {
           : quote(125),
       ]));
     }));
-    const fetchHistories = jest.fn((symbols: readonly string[]) =>
-      Promise.resolve().then(() => Object.fromEntries(symbols.map(symbol => [symbol, history])))
-    );
-    const provider: QuoteProvider = {
-      fetchQuote: jest.fn(() => Promise.resolve(quote())),
-      fetchHistory: jest.fn(() => Promise.resolve(history)),
-      fetchQuotes,
-      fetchHistories,
-    };
+    const { provider } = providerFixture(fetchQuotes);
     const service = new MarketService(provider, () => now);
 
     const unavailable = await service.getStock('AAPL');
@@ -162,14 +174,8 @@ describe('market service refresh and cache behavior', () => {
       else process.env.ALPACA_API_SECRET_KEY = secret;
     }
 
-    const fetchHistories = jest.fn((symbols: readonly string[]) =>
-      Promise.resolve().then(() => Object.fromEntries(symbols.map(symbol => [symbol, history])))
-    );
-    const service = new MarketService({
-      fetchQuote: jest.fn(() => Promise.resolve(quote())),
-      fetchHistory: jest.fn(() => Promise.resolve(history)),
-      fetchHistories,
-    }, () => START);
+    const { provider, fetchHistories } = providerFixture();
+    const service = new MarketService(provider, () => START);
     await expect(service.getHistory('AAPL')).resolves.toMatchObject({ status: 'ok', points: history });
     expect(fetchHistories).toHaveBeenCalledTimes(1);
   });
@@ -198,12 +204,9 @@ describe('market service refresh and cache behavior', () => {
   });
 
   it('handles a rejected batch-history request as unavailable without points', async () => {
-    const fetchHistories = jest.fn().mockRejectedValue(new Error('history batch failed'));
-    const service = new MarketService({
-      fetchQuote: jest.fn(() => Promise.resolve(quote())),
-      fetchHistory: jest.fn(() => Promise.resolve(history)),
-      fetchHistories,
-    }, () => START);
+    const { provider, fetchHistories } = providerFixture();
+    fetchHistories.mockRejectedValue(new Error('history batch failed'));
+    const service = new MarketService(provider, () => START);
 
     await expect(service.getHistory('AAPL')).resolves.toMatchObject({
       status: 'unavailable',

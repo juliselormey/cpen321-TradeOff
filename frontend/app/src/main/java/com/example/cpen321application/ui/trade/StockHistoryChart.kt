@@ -16,6 +16,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.testTag
@@ -78,68 +79,13 @@ internal fun StockHistoryChart(ticker: String, points: List<MarketPricePoint>, c
             val padding = max((high - low) * 0.12, high * 0.001)
             val bottom = low - padding
             val top = high + padding
-            val duration = (last.time - first.time).toDouble()
             val labelFormat = remember { DateTimeFormatter.ofPattern("MMM d, HH:mm 'UTC'", Locale.US).withZone(ZoneOffset.UTC) }
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Text(selected.price.usd(), modifier = Modifier.testTag("stock-chart-selected-price"), fontWeight = FontWeight.SemiBold, color = color, fontSize = 15.sp)
                 Text(labelFormat.format(Instant.ofEpochMilli(selected.time)), modifier = Modifier.testTag("stock-chart-selected-time"), color = colors.onSurfaceVariant, fontSize = 10.sp)
             }
-            val gridColor = colors.outlineVariant.copy(alpha = 0.5f)
-            Row(Modifier.fillMaxWidth().height(218.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Canvas(
-                    Modifier.weight(1f).fillMaxHeight().testTag("stock-detail-chart")
-                        .semantics { contentDescription = "$ticker price history. Tap or drag to inspect." }
-                        .pointerInput(observations) {
-                            detectTapGestures { offset ->
-                                val time = first.time + (offset.x / size.width).coerceIn(0f, 1f) * duration
-                                selectedTime = observations.minByOrNull { abs(it.time - time) }?.time
-                            }
-                        }
-                        .pointerInput(observations) {
-                            detectHorizontalDragGestures { change, _ ->
-                                change.consume()
-                                val time = first.time + (change.position.x / size.width).coerceIn(0f, 1f) * duration
-                                selectedTime = observations.minByOrNull { abs(it.time - time) }?.time
-                            }
-                        }
-                ) {
-                    fun position(point: ChartObservation) = Offset(
-                        ((point.time - first.time) / duration * size.width).toFloat(),
-                        ((top - point.price) / (top - bottom) * size.height).toFloat(),
-                    )
-                    for (line in 0..4) {
-                        val y = size.height * line / 4
-                        drawLine(gridColor, Offset(0f, y), Offset(size.width, y), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
-                    }
-                    val path = Path().apply {
-                        observations.forEachIndexed { index, point ->
-                            val p = position(point)
-                            if (index == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
-                        }
-                    }
-                    val area = Path().apply {
-                        addPath(path)
-                        lineTo(size.width, size.height)
-                        lineTo(0f, size.height)
-                        close()
-                    }
-                    drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.20f), color.copy(alpha = 0.01f))))
-                    drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
-                    val marker = position(selected)
-                    if (selectedTime != null) drawLine(gridColor, Offset(marker.x, 0f), Offset(marker.x, size.height), strokeWidth = 1.dp.toPx())
-                    drawCircle(color.copy(alpha = 0.14f), 7.dp.toPx(), marker)
-                    drawCircle(color, 3.dp.toPx(), marker)
-                }
-                Column(Modifier.fillMaxHeight().width(59.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
-                    for (line in 0..4) Text((top - (top - bottom) * line / 4).usd(), fontSize = 9.sp, color = colors.onSurfaceVariant)
-                }
-            }
-            val axisFormat = DateTimeFormatter.ofPattern(if (days == 1) "HH:mm" else "MMM d", Locale.US).withZone(ZoneOffset.UTC)
-            Row(Modifier.fillMaxWidth().padding(end = 67.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-                listOf(first.time, first.time + (last.time - first.time) / 2, last.time).forEach {
-                    Text(axisFormat.format(Instant.ofEpochMilli(it)), color = colors.onSurfaceVariant, fontSize = 10.sp)
-                }
-            }
+            HistoryPlot(ticker, observations, color, bottom..top, selected, selectedTime) { selectedTime = it }
+            HistoryTimeAxis(first.time, last.time, days)
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                 Column {
                     Text("Period low", color = colors.onSurfaceVariant, fontSize = 10.sp)
@@ -158,4 +104,97 @@ internal fun StockHistoryChart(ticker: String, points: List<MarketPricePoint>, c
             fontSize = 10.sp,
         )
     }
+}
+
+@Composable
+private fun HistoryTimeAxis(from: Long, to: Long, days: Int) {
+    val axisFormat = DateTimeFormatter.ofPattern(if (days == 1) "HH:mm" else "MMM d", Locale.US).withZone(ZoneOffset.UTC)
+    val color = MaterialTheme.colorScheme.onSurfaceVariant
+    Row(Modifier.fillMaxWidth().padding(end = 67.dp), horizontalArrangement = Arrangement.SpaceBetween) {
+        listOf(from, from + (to - from) / 2, to).forEach {
+            Text(axisFormat.format(Instant.ofEpochMilli(it)), color = color, fontSize = 10.sp)
+        }
+    }
+}
+
+@Composable
+private fun HistoryPlot(
+    ticker: String,
+    observations: List<ChartObservation>,
+    color: Color,
+    priceRange: ClosedFloatingPointRange<Double>,
+    selected: ChartObservation,
+    selectedTime: Long?,
+    onSelect: (Long?) -> Unit,
+) {
+    val colors = MaterialTheme.colorScheme
+    val selectTime by rememberUpdatedState(onSelect)
+    val first = observations.first()
+    val duration = (observations.last().time - first.time).toDouble()
+    val bottom = priceRange.start
+    val top = priceRange.endInclusive
+    val gridColor = colors.outlineVariant.copy(alpha = 0.5f)
+    Row(Modifier.fillMaxWidth().height(218.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Canvas(
+            Modifier.weight(1f).fillMaxHeight().testTag("stock-detail-chart")
+                .semantics { contentDescription = "$ticker price history. Tap or drag to inspect." }
+                .pointerInput(observations) {
+                    detectTapGestures { offset ->
+                        val time = first.time + (offset.x / size.width).coerceIn(0f, 1f) * duration
+                        selectTime(observations.minByOrNull { abs(it.time - time) }?.time)
+                    }
+                }
+                .pointerInput(observations) {
+                    detectHorizontalDragGestures { change, _ ->
+                        change.consume()
+                        val time = first.time + (change.position.x / size.width).coerceIn(0f, 1f) * duration
+                        selectTime(observations.minByOrNull { abs(it.time - time) }?.time)
+                    }
+                }
+        ) {
+            drawHistoryPlot(observations, bottom, top, color, gridColor, selected, selectedTime != null)
+        }
+        Column(Modifier.fillMaxHeight().width(59.dp), verticalArrangement = Arrangement.SpaceBetween, horizontalAlignment = Alignment.End) {
+            for (line in 0..4) Text((top - (top - bottom) * line / 4).usd(), fontSize = 9.sp, color = colors.onSurfaceVariant)
+        }
+    }
+}
+
+private fun DrawScope.drawHistoryPlot(
+    observations: List<ChartObservation>,
+    bottom: Double,
+    top: Double,
+    color: Color,
+    gridColor: Color,
+    selected: ChartObservation,
+    showSelectionLine: Boolean,
+) {
+    val first = observations.first()
+    val duration = (observations.last().time - first.time).toDouble()
+    fun position(point: ChartObservation) = Offset(
+        ((point.time - first.time) / duration * size.width).toFloat(),
+        ((top - point.price) / (top - bottom) * size.height).toFloat(),
+    )
+    for (line in 0..4) {
+        val y = size.height * line / 4
+        drawLine(gridColor, Offset(0f, y), Offset(size.width, y), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6f, 6f)))
+    }
+    val path = Path().apply {
+        observations.forEachIndexed { index, point ->
+            val p = position(point)
+            if (index == 0) moveTo(p.x, p.y) else lineTo(p.x, p.y)
+        }
+    }
+    val area = Path().apply {
+        addPath(path)
+        lineTo(size.width, size.height)
+        lineTo(0f, size.height)
+        close()
+    }
+    drawPath(area, Brush.verticalGradient(listOf(color.copy(alpha = 0.20f), color.copy(alpha = 0.01f))))
+    drawPath(path, color, style = Stroke(width = 2.dp.toPx(), cap = StrokeCap.Round))
+    val marker = position(selected)
+    if (showSelectionLine) drawLine(gridColor, Offset(marker.x, 0f), Offset(marker.x, size.height), strokeWidth = 1.dp.toPx())
+    drawCircle(color.copy(alpha = 0.14f), 7.dp.toPx(), marker)
+    drawCircle(color, 3.dp.toPx(), marker)
 }

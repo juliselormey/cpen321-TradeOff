@@ -37,7 +37,9 @@ export function attachFriendEvents(server: Server): () => void {
     const onUpgrade = (request: import('node:http').IncomingMessage,
         socket: import('node:stream').Duplex, head: Buffer): void => {
         if (request.url?.split('?')[0] !== '/api/friends/events') return;
-        const ignoreSocketError = (): void => {};
+        const ignoreSocketError = (): void => {
+            // Absorb socket errors while authentication is pending and before WebSocket takes ownership.
+        };
         socket.on('error', ignoreSocketError);
         authenticateBearer(request.headers.authorization).then(session => {
             if (socket.destroyed) return;

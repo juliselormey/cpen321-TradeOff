@@ -1,3 +1,4 @@
+import { randomBytes } from 'node:crypto';
 import { db } from '../../src/prisma/db';
 export { db };
 
@@ -17,12 +18,13 @@ export async function resetDb() {
 
 export async function createUser(o: { cash?: number; name?: string; username?: string } = {}) {
   n += 1;
+  const suffix = randomBytes(8).toString('hex');
   const u = await db.user.create({
     data: {
-      googleSub: `g-${n}-${Math.random().toString(36).slice(2)}`,
-      email: `u${n}-${Math.random().toString(36).slice(2, 6)}@test.dev`,
+      googleSub: `g-${n}-${suffix}`,
+      email: `u${n}-${suffix}@test.dev`,
       displayName: o.name ?? `User ${n}`,
-      username: o.username ?? `user${n}${Math.random().toString(36).slice(2, 6)}`,
+      username: o.username ?? `user${n}${suffix.slice(0, 8)}`,
       account: {
         create: {
           cashBalance: o.cash ?? 10000,

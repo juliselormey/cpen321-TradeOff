@@ -29,8 +29,8 @@ export function fixture() {
     return [{ timestamp: new Date(Date.now() - 86400000).toISOString(), price: state.price - 1 }];
   };
   const provider = {
-    fetchQuote: jest.fn((_symbol: string) => Promise.resolve().then(() => quote())),
-    fetchHistory: jest.fn((_symbol: string) => Promise.resolve().then(() => history())),
+    fetchQuote: jest.fn(() => Promise.resolve().then(() => quote())),
+    fetchHistory: jest.fn(() => Promise.resolve().then(() => history())),
     fetchQuotes: jest.fn((symbols: readonly string[]) =>
       Promise.resolve().then(() => Object.fromEntries(symbols.map(symbol => [symbol, quote()])))),
     fetchHistories: jest.fn((symbols: readonly string[]) =>
@@ -66,14 +66,18 @@ export function percentile95(samples: Sample[]): number {
 }
 
 export async function warm(app: express.Express): Promise<void> {
-  for (const endpoint of ENDPOINTS) {
-    const sample = await measure(app, endpoint);
-    expect(sample.status).toBe(200);
-    expect(sample.valid).toBe(true);
+  try {
+    for (const endpoint of ENDPOINTS) {
+      const sample = await measure(app, endpoint);
+      expect(sample.status).toBe(200);
+      expect(sample.valid).toBe(true);
+    }
+  } catch (error) {
+    throw new Error('Market NFR cache warm-up failed', { cause: error });
   }
 }
 
-export function report(requirement: string, samples: Sample[], users: number): void {
+export function report(requirement: 'NFR-1' | 'NFR-2', samples: Sample[], users: number): void {
   const summaries = ENDPOINTS.map(endpoint => {
     const group = samples.filter(sample => sample.endpoint === endpoint);
     return { endpoint, requests: group.length, p95Ms: percentile95(group),
@@ -82,14 +86,20 @@ export function report(requirement: string, samples: Sample[], users: number): v
   });
   const output = resolve(__dirname, '../../reports/nfr');
   mkdirSync(output, { recursive: true });
-  writeFileSync(resolve(output, `${requirement}.json`), JSON.stringify({
+  const contents = JSON.stringify({
     requirement, recordedAt: new Date().toISOString(), simulatedUsers: users, thresholdMs: LIMIT_MS,
     environment: { node: process.version, os: `${platform()} ${release()}`, cpu: cpus()[0]?.model },
     scope: 'Local Supertest HTTP, real router/cache/serialization, stubbed provider, no coverage instrumentation',
     summaries, samples,
-  }, null, 2));
-  for (const summary of summaries) console.log(
-    `${requirement} ${summary.endpoint}: n=${summary.requests}, p95=${summary.p95Ms.toFixed(2)} ms, failures=${summary.failures}`);
+  }, null, 2);
+  if (requirement === 'NFR-1') {
+    writeFileSync(resolve(output, 'NFR-1.json'), contents);
+  } else {
+    writeFileSync(resolve(output, 'NFR-2.json'), contents);
+  }
+  for (const summary of summaries) {
+    console.info('%j', { requirement, ...summary });
+  }
 }
 
 export function assertPerformance(samples: Sample[]): void {

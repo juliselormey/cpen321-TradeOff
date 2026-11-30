@@ -56,7 +56,7 @@ app.use('/api/market', createMarketRouter(market));
 
 const port = Number(process.env.MARKET_E2E_PORT ?? 3003);
 const server = app.listen(port, '0.0.0.0', () => {
-  console.log(`Deterministic Market E2E fixture listening on ${port} (${LIVE_SYMBOLS.length} symbols).`);
+  console.info('Deterministic Market E2E fixture listening on %d (%d symbols).', port, LIVE_SYMBOLS.length);
 });
 const closeMarketEvents = attachMarketEvents(server, market);
 const stopMarketRefresh = startMarketRefresh(market);

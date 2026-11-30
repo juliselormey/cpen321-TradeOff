@@ -42,11 +42,13 @@ internal fun friendUpdates(client: WebSocket.Factory, url: String): Flow<FriendU
     })
     awaitClose { socket.cancel() }
 }.conflate().retryWhen { cause, attempt ->
-    if (cause is FriendSessionExpired) return@retryWhen false
-    if (cause !is IOException) return@retryWhen false
-    emit(FriendUpdate.RECONNECTING)
-    delay(minOf(30_000L, 1000L * (1L shl attempt.coerceAtMost(5).toInt())))
-    true
+    if (cause is IOException && cause !is FriendSessionExpired) {
+        emit(FriendUpdate.RECONNECTING)
+        delay(minOf(30_000L, 1000L * (1L shl attempt.coerceAtMost(5).toInt())))
+        true
+    } else {
+        false
+    }
 }.catch { cause ->
     if (cause is FriendSessionExpired) emit(FriendUpdate.UNAUTHORIZED) else throw cause
 }

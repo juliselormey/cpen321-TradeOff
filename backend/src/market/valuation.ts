@@ -2,8 +2,19 @@ import { STARTING_BALANCE } from "../config/trading";
 import { Prisma } from "../generated/prisma/client";
 import { marketService } from "./service";
 
-type Decimal = Prisma.Decimal;
-const ZERO = new Prisma.Decimal(0);
+// Decimal strings preserve precision when passing values between arithmetic operations.
+interface Decimal {
+    plus(value: string): Decimal;
+    minus(value: string): Decimal;
+    times(value: string | number): Decimal;
+    dividedBy(value: string): Decimal;
+    greaterThan(value: number): boolean;
+    toNumber(): number;
+    toString(): string;
+    valueOf(): string;
+}
+
+const ZERO: Decimal = new Prisma.Decimal(0);
 export { STARTING_BALANCE } from "../config/trading";
 
 export class PriceUnavailableError extends Error {
@@ -47,8 +58,10 @@ export async function loadPrices(tickers: Iterable<string>): Promise<Map<string,
     return new Map(await Promise.all(symbols.map(async (ticker) => {
         try {
             const stock = await marketService.getStock(ticker);
-            const price = stock.status !== "ok" || stock.currentPrice == null ? null : new Prisma.Decimal(stock.currentPrice);
-            return [ticker, price && price.greaterThan(0) ? price : null] as const;
+            const price: Decimal | null = stock.status !== "ok" || stock.currentPrice == null
+                ? null
+                : new Prisma.Decimal(stock.currentPrice);
+            return [ticker, price?.greaterThan(0) ? price : null] as const;
         } catch {
             return [ticker, null] as const;
         }
@@ -57,12 +70,15 @@ export async function loadPrices(tickers: Iterable<string>): Promise<Map<string,
 
 /** Throws PriceUnavailableError when a held ticker has no price. */
 export function valuePortfolio(input: ValuationInput, prices: Map<string, Decimal | null>): Valuation {
-    const cash = input.account?.cashBalance ?? STARTING_BALANCE;
-    const starting = input.account?.startingBalance ?? STARTING_BALANCE;
+    const cash: Decimal = input.account?.cashBalance ?? STARTING_BALANCE;
+    const starting: Decimal = input.account?.startingBalance ?? STARTING_BALANCE;
 
     let reservedCash = ZERO;
     for (const order of input.pendingBuyOrders) {
-        if (order.limitPrice) reservedCash = reservedCash.plus(order.quantity.times(order.limitPrice));
+        if (order.limitPrice) {
+            const orderValue = order.quantity.times(order.limitPrice.valueOf());
+            reservedCash = reservedCash.plus(orderValue.valueOf());
+        }
     }
 
     let holdingsValue = ZERO;
@@ -71,22 +87,23 @@ export function valuePortfolio(input: ValuationInput, prices: Map<string, Decima
         if (!position.quantity.greaterThan(0)) continue;
         const price = prices.get(position.ticker);
         if (!price) throw new PriceUnavailableError(position.ticker);
-        const value = position.quantity.times(price);
-        holdingsValue = holdingsValue.plus(value);
+        const value = position.quantity.times(price.valueOf());
+        holdingsValue = holdingsValue.plus(value.valueOf());
         holdings.push({
             ticker: position.ticker, quantity: position.quantity, price, value,
             averageCost: position.averageCost ?? null,
-            profitLoss: position.averageCost ? price.minus(position.averageCost).times(position.quantity) : null,
+            profitLoss: position.averageCost ? price.minus(position.averageCost.valueOf()).times(position.quantity.valueOf()) : null,
         });
     }
 
-    const totalValue = cash.plus(reservedCash).plus(holdingsValue);
-    const profitLoss = totalValue.minus(starting);
-    const share = (amount: Decimal) => (totalValue.greaterThan(0) ? amount.dividedBy(totalValue).times(100).toNumber() : 0);
+    const cashWithReserve = cash.plus(reservedCash.valueOf());
+    const totalValue = cashWithReserve.plus(holdingsValue.valueOf());
+    const profitLoss = totalValue.minus(starting.valueOf());
+    const share = (amount: Decimal) => (totalValue.greaterThan(0) ? amount.dividedBy(totalValue.valueOf()).times(100).toNumber() : 0);
     return {
         cash, reservedCash, holdingsValue, totalValue, profitLoss, holdings,
-        returnPercent: starting.greaterThan(0) ? profitLoss.dividedBy(starting).times(100) : null,
-        allocation: [{ label: "Cash", percent: share(cash.plus(reservedCash)) },
+        returnPercent: starting.greaterThan(0) ? profitLoss.dividedBy(starting.valueOf()).times(100) : null,
+        allocation: [{ label: "Cash", percent: share(cashWithReserve) },
             ...holdings.map(h => ({ label: h.ticker, percent: share(h.value) }))],
     };
 }

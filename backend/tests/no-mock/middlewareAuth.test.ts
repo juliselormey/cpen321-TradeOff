@@ -14,9 +14,9 @@ afterAll(() => db.$disconnect());
 
 describe('Unmocked: authenticateBearer', () => {
   it.each([[undefined], [''], ['Basic abc'], ['bearer lowercase-scheme'], ['Bearer']])('MW-N1 rejects the header %p', async (value) => {
-    const error = await authenticateBearer(value).catch((e) => e);
-    expect(error).toBeInstanceOf(AuthenticationError);
-    expect(error).toMatchObject({ status: 401, message: 'Unauthorized' });
+    const authentication = authenticateBearer(value);
+    await expect(authentication).rejects.toBeInstanceOf(AuthenticationError);
+    await expect(authentication).rejects.toMatchObject({ status: 401, message: 'Unauthorized' });
   });
 
   it('MW-N2 rejects every kind of bad token with 401', async () => {
@@ -65,7 +65,13 @@ describe('Unmocked: requireAuth and authenticatedHandler', () => {
   app.get('/plain', requireAuth, (req: Request, res: Response) => { guarded(); res.json({ userId: req.userId }); });
   app.get('/wrapped', authenticatedHandler((req, res) => Promise.resolve().then(() => { guarded(); res.json({ userId: req.userId }); })));
   app.get('/wrapped-fails', authenticatedHandler(() => Promise.resolve().then(() => { throw new Error('handler exploded'); })));
-  app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => { res.status(500).json({ error: err.message }); });
+  app.use((err: Error, _req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) {
+      next(err);
+      return;
+    }
+    res.status(500).json({ error: err.message });
+  });
 
   beforeEach(() => guarded.mockClear());
   const token = (id: string) => header(jwt.sign({ sub: id }, secret(), { expiresIn: '5m' }));

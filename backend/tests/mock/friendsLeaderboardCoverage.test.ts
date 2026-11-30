@@ -11,10 +11,12 @@ const secret = 'friends-leaderboard-coverage-secret';
 const auth = () => `Bearer ${jwt.sign({ sub: 'you' }, secret)}`;
 const row = (id: string, cash: number | null) => ({
   id, username: id, displayName: id, avatarUrl: null,
-  account: cash == null ? null : {
-    cashBalance: new Prisma.Decimal(cash),
-    startingBalance: new Prisma.Decimal(cash),
-  },
+  account: cash == null
+    ? null
+    : {
+      cashBalance: new Prisma.Decimal(cash),
+      startingBalance: new Prisma.Decimal(cash),
+    },
   positions: [], orders: [],
 });
 

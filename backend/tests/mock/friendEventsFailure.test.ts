@@ -44,7 +44,7 @@ async function start(): Promise<void> {
   }
 }
 const until = async (check: () => boolean | Promise<boolean>) => {
-  for (let i = 0; i < 500; i++) { if (await check()) return; await new Promise((r) => setImmediate(r)); }
+  for (let i = 0; i < 500; i++) { if (await check()) return; await new Promise((resolve) => setImmediate(resolve)); }
   throw new Error('condition never became true');
 };
 const nextMessage = (s: WebSocket) => new Promise<unknown>((resolve) => s.once('message', (d) => { resolve(JSON.parse(String(d))); }));
@@ -234,7 +234,7 @@ describe('Mocked: handshake edge cases', () => {
     socket.terminate();
     await socketClosed;
     if (outcome === 'authorised') settle({ id: 'u1', isBanned: false }); else fail(new Error('db down'));
-    for (let i = 0; i < 10; i++) await new Promise((r) => setImmediate(r));
+    for (let i = 0; i < 10; i++) await new Promise((resolve) => setImmediate(resolve));
     expect(() => { publishFriendsChanged(['u1']); }).not.toThrow();
   });
 

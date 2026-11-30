@@ -17,11 +17,14 @@ internal suspend fun observeMarketRefreshes(
     var retryDelay = 1_000L
     stream.snapshots().map<MarketSnapshot, MarketSnapshot?> { it }
         .retryWhen { cause, _ ->
-            if (cause !is IOException) return@retryWhen false
-            emit(null)
-            delay(retryDelay)
-            retryDelay = (retryDelay * 2).coerceAtMost(30_000L)
-            true
+            if (cause is IOException) {
+                emit(null)
+                delay(retryDelay)
+                retryDelay = (retryDelay * 2).coerceAtMost(30_000L)
+                true
+            } else {
+                false
+            }
         }.conflate().collectLatest { snapshot ->
             if (snapshot == null) onDisconnect()
             else {

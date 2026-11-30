@@ -13,15 +13,7 @@ class SellSharesE2ETest : TradingE2ESupport() {
         val funded = buyShares(4)
         chooseOrder("MARKET")
 
-        // Failures: blank/zero or more than owned. All attempted invalid inputs are read-only.
-        quantity("")
-        compose.onNodeWithText("SELL").performScrollTo().assertIsNotEnabled()
-        quantity("0")
-        compose.onNodeWithText("Please enter a valid quantity greater than 0.").performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("SELL").assertIsNotEnabled()
-        quantity("5")
-        compose.onNodeWithText("Cannot Sell: Insufficient available shares", substring = true).performScrollTo().assertIsDisplayed()
-        compose.onNodeWithText("SELL").performScrollTo().assertIsNotEnabled()
+        assertInvalidMarketSellQuantity()
         assertEquals(funded, snapshot())
 
         // Success: partial market SELL creates exactly one sale and adds its real proceeds.
@@ -85,5 +77,16 @@ class SellSharesE2ETest : TradingE2ESupport() {
         compose.activityRule.scenario.recreate(); openTrade()
         compose.waitUntil(30_000) { compose.onAllNodesWithText(money(closed.cashBalance)).fetchSemanticsNodes().isNotEmpty() }
         assertEquals(closed, snapshot())
+    }
+
+    private fun assertInvalidMarketSellQuantity() {
+        quantity("")
+        compose.onNodeWithText("SELL").performScrollTo().assertIsNotEnabled()
+        quantity("0")
+        compose.onNodeWithText("Please enter a valid quantity greater than 0.").performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("SELL").assertIsNotEnabled()
+        quantity("5")
+        compose.onNodeWithText("Cannot Sell: Insufficient available shares", substring = true).performScrollTo().assertIsDisplayed()
+        compose.onNodeWithText("SELL").performScrollTo().assertIsNotEnabled()
     }
 }

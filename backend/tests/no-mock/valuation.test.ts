@@ -8,7 +8,7 @@ const acct = (cash: number, starting: number) => ({ cashBalance: dec(cash), star
 describe('valuePortfolio', () => {
   it('VAL-1 defaults to the starting balance when the user has no account', () => {
     const v = valuePortfolio({ account: null, positions: [], pendingBuyOrders: [] }, new Map());
-    expect(v.totalValue.equals(STARTING_BALANCE)).toBe(true);
+    expect(v.totalValue.toString()).toBe(STARTING_BALANCE.toString());
     expect(v.profitLoss.toString()).toBe('0');
     expect(v.returnPercent?.toString()).toBe('0');
   });
@@ -39,9 +39,9 @@ describe('valuePortfolio', () => {
       pendingBuyOrders: [] }, new Map());
     expect(v.holdings).toEqual([]);
   });
-  it.each([[new Map()], [new Map([['AAPL', null]])]])('VAL-5 a held ticker with no price throws (%j)', (prices) => {
+  it.each([[new Map<string, null>()], [new Map([['AAPL', null]])]])('VAL-5 a held ticker with no price throws (%j)', (prices) => {
     const run = () => valuePortfolio({ account: acct(100, 100), positions: [{ ticker: 'AAPL', quantity: dec(1) }],
-      pendingBuyOrders: [] }, prices as Map<string, Prisma.Decimal | null>);
+      pendingBuyOrders: [] }, prices);
     expect(run).toThrow(PriceUnavailableError);
     expect(run).toThrow('Price unavailable for AAPL');
   });

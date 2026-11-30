@@ -43,29 +43,31 @@ internal class LeaderboardLoader(
         refresh = { refresh() },
     )
 
-    suspend fun refresh() = refreshLock.withLock {
+    suspend fun refresh() = refreshLock.withLock { refreshLeaderboard() }
+
+    private suspend fun refreshLeaderboard() {
         val generation = marketGeneration
         mutableState.value = mutableState.value.copy(loading = true, error = null)
         try {
             val accessToken = token()
             if (accessToken.isNullOrBlank()) {
                 mutableState.value = LeaderboardState(error = friendsError(401))
-                return@withLock
+                return
             }
             val response = withTimeout(timeoutMs) { api.leaderboard("Bearer $accessToken") }
-            if (generation != marketGeneration || !marketConnected) return@withLock
+            if (generation != marketGeneration || !marketConnected) return
             val body = response.body()
             mutableState.value = if (response.isSuccessful && body != null)
                 LeaderboardState(entries = body.entries, loaded = true)
             else LeaderboardState(error = if (response.code() == 404)
                 "Rankings are unavailable right now. Please try again later." else friendsError(response.code()))
         } catch (_: TimeoutCancellationException) {
-            if (generation != marketGeneration || !marketConnected) return@withLock
+            if (generation != marketGeneration || !marketConnected) return
             mutableState.value = mutableState.value.copy(error = "Leaderboard timed out. Tap Refresh to retry.")
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            if (generation != marketGeneration || !marketConnected) return@withLock
+            if (generation != marketGeneration || !marketConnected) return
             mutableState.value = mutableState.value.copy(error = "Couldn't load rankings. Check your connection and tap Refresh.")
         } finally {
             mutableState.value = mutableState.value.copy(loading = false)

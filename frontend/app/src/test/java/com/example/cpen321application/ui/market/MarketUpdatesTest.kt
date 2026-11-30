@@ -48,14 +48,23 @@ class MarketUpdatesTest {
 
     @Test fun rejectsMalformedSnapshotsAndClosesTheSocket() = runBlocking {
         withTimeout(5000) {
-            val factory = Factory()
-            val failure = async {
-                runCatching { MarketStream(factory, "ws://localhost/api/market/events").snapshots().first() }.exceptionOrNull()
+            val invalidMessages = listOf(
+                "{",
+                "null",
+                """{"type":"market.snapshot"}""",
+                """{"type":"market.snapshot","stocks":[null,{"ticker":"AAPL","status":"ok"}]}""",
+                """{"type":"market.snapshot","stocks":[{"ticker":"AAPL"}]}""",
+            )
+            for (message in invalidMessages) {
+                val factory = Factory()
+                val failure = async {
+                    runCatching { MarketStream(factory, "ws://localhost/api/market/events").snapshots().first() }.exceptionOrNull()
+                }
+                val socket = factory.connections.receive()
+                socket.message(message)
+                assertTrue(failure.await() is IOException)
+                assertTrue(socket.cancelled)
             }
-            val socket = factory.connections.receive()
-            socket.message("""{"type":"market.snapshot","stocks":[{"ticker":"AAPL"}]}""")
-            assertTrue(failure.await() is IOException)
-            assertTrue(socket.cancelled)
         }
     }
 

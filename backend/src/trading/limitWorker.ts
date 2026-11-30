@@ -60,7 +60,7 @@ export async function processPendingLimitOrders() {
     }
 }
 
-let workerInterval: NodeJS.Timeout | null = null;
+let workerInterval: ReturnType<typeof setInterval> | null = null;
 
 export function startLimitOrderWorker(intervalMs = 10000): void {
     if (workerInterval) return;

@@ -43,11 +43,13 @@ portfolioRouter.get("/", authenticatedHandler(async (req, res) => {
                 value: h.value.toNumber(),
                 profitLoss: h.profitLoss?.toNumber() ?? null,
                 returnPercent: h.averageCost?.greaterThan(0) && h.profitLoss !== null
-                    ? h.profitLoss.div(h.averageCost.mul(h.quantity)).mul(100).toNumber() : null,
+                    ? h.profitLoss.div(h.averageCost.mul(h.quantity)).mul(100).toNumber()
+                    : null,
             })),
             allocation: valuation.allocation.map(slice => ({
                 ...slice,
-                value: slice.label === "Cash" ? valuation.cash.plus(valuation.reservedCash).toNumber()
+                value: slice.label === "Cash"
+                    ? valuation.cash.plus(valuation.reservedCash).toNumber()
                     : valuation.holdings.find(holding => holding.ticker === slice.label)?.value.toNumber() ?? null,
             })),
             recentTrades: recentTrades.map((t) => ({

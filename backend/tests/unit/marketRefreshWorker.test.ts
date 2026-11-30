@@ -3,9 +3,9 @@ import { startMarketRefresh } from '../../src/market/refreshWorker';
 import { MarketService } from '../../src/market/service';
 
 function deferred<T>() {
-  let resolve!: (value: T) => void;
-  const promise = new Promise<T>(res => { resolve = res; });
-  return { promise, resolve };
+  let resolvePromise!: (value: T) => void;
+  const promise = new Promise<T>(resolve => { resolvePromise = resolve; });
+  return { promise, resolve: resolvePromise };
 }
 
 describe('market refresh worker scheduling', () => {

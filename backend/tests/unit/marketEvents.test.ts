@@ -2,6 +2,8 @@ import { requireValue } from '../helpers/requireValue';
 import { EventEmitter } from 'node:events';
 import type { Server, IncomingMessage } from 'node:http';
 import type { Duplex } from 'node:stream';
+import { WebSocket } from 'ws';
+import { attachMarketEvents } from '../../src/realtime/marketEvents';
 
 const mockWssInstances: any[] = [];
 
@@ -58,8 +60,6 @@ jest.mock('../../src/market/service', () => ({
     getCachedStocks: jest.fn(() => []),
   },
 }));
-import { WebSocket } from 'ws';
-import { attachMarketEvents } from '../../src/realtime/marketEvents';
 
 class MockServer extends EventEmitter {
   override on(event: string, listener: (...args: any[]) => void): this {

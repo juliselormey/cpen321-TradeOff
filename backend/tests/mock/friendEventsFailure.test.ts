@@ -52,13 +52,18 @@ const rejectedStatus = () => new Promise<number | undefined>((resolve) => {
 });
 const patchSend = (failure: 'callback' | 'throw') => {
   const send = spy(jest.spyOn(WebSocket.prototype, 'send'));
-  const originalSend = send.getMockImplementation()!;
+  const originalSend = send.getMockImplementation();
+  if (!originalSend) throw new Error('WebSocket send spy has no implementation');
   return send.mockImplementation(function (this: WebSocket, ...args: unknown[]) {
-  const callback = args[1];
-  if (typeof callback !== 'function') return (originalSend as (...a: unknown[]) => void).call(this, args[0]); // the ready message passes through
-  if (failure === 'throw') throw new Error('send exploded');
-  (callback as (e?: Error) => void)(new Error('send failed'));
-} as never);
+    const callback = args[1];
+    if (typeof callback !== 'function') {
+      // The ready message passes through using the original receiver.
+      (originalSend as (...a: unknown[]) => void).call(this, args[0]);
+      return;
+    }
+    if (failure === 'throw') throw new Error('send exploded');
+    (callback as (e?: Error) => void)(new Error('send failed'));
+  } as never);
 };
 
 beforeEach(() => {
@@ -226,11 +231,12 @@ describe('Mocked: handshake edge cases', () => {
     await start();
     let accepted: WebSocket | undefined;
     const upgrade = spy(jest.spyOn(WebSocketServer.prototype, 'handleUpgrade'));
-    const original = upgrade.getMockImplementation()!;
+    const original = upgrade.getMockImplementation();
+    if (!original) throw new Error('WebSocket upgrade spy has no implementation');
     upgrade.mockImplementation(function (
       this: WebSocketServer, req, socket, head, callback,
     ) {
-      return original.call(this, req, socket, head, client => {
+      original.call(this, req, socket, head, client => {
         accepted = client;
         callback(client, head);
       });

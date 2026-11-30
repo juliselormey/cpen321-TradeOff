@@ -4,14 +4,13 @@ import request from 'supertest';
 type HttpMethod = 'get' | 'post' | 'put' | 'patch' | 'delete';
 
 /** Dispatch only the HTTP methods used by the API test cases. */
-export function requestByMethod(app: Express, method: HttpMethod, path: string) {
-  const client = request(app);
+export function requestByMethod(app: Express, method: HttpMethod, path: string): request.Test {
   switch (method) {
-    case 'get': return client.get(path);
-    case 'post': return client.post(path);
-    case 'put': return client.put(path);
-    case 'patch': return client.patch(path);
-    case 'delete': return client.delete(path);
+    case 'get':
+    case 'post':
+    case 'put':
+    case 'patch':
+    case 'delete': return new request.Test(app, method, path);
     default: throw new Error('Unsupported test HTTP method');
   }
 }

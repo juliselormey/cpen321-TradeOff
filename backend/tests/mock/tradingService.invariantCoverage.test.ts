@@ -1,5 +1,4 @@
 import { Prisma } from '../../src/generated/prisma/client';
-import { db } from '../../src/prisma/db';
 import { availableShares, getServerPrice, runSerializable } from '../../src/trading/settlement';
 import { parseOrder } from '../../src/trading/orderInput';
 import { placeOrder } from '../../src/trading/service';

@@ -35,10 +35,9 @@ it('keeps acceptance successful when the optional notification lookup is not ava
 
 it('logs a rejected friend request notification after responding', async () => {
   process.env.JWT_SECRET = secret;
-  jest.mocked(db.user.findUnique).mockImplementation(async args =>
-    (args as { where: { id?: string } }).where.id
-      ? { id: 'sender', isBanned: false } as never
-      : { id: 'recipient', isBanned: false } as never);
+  jest.mocked(db.user.findUnique)
+    .mockResolvedValueOnce({ id: 'sender', isBanned: false } as never)
+    .mockResolvedValueOnce({ id: 'recipient', isBanned: false } as never);
   jest.mocked(db.friendship.create).mockResolvedValue({
     id: 'new-request', senderId: 'sender', recipientId: 'recipient',
     sender: { displayName: 'Sender' }, recipient: { displayName: 'Recipient' },

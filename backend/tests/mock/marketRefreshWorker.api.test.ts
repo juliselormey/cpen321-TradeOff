@@ -4,7 +4,7 @@ import { marketService, MarketService } from '../../src/market/service';
 
 function deferred() {
   let resolve!: () => void;
-  const promise = new Promise<void>(done => { resolve = done; });
+  const promise = new Promise<void>((resolvePromise) => { resolve = resolvePromise; });
   return { promise, resolve };
 }
 

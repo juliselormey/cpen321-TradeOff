@@ -1,8 +1,6 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
-  // API suites share a database and reset its tables between tests.
-  maxWorkers: 1,
   // Database-backed no-mock suites reset shared tables, so test files must not overlap.
   maxWorkers: 1,
   // Source files take priority over compiled JavaScript left beside them.

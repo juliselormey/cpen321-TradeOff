@@ -8,11 +8,11 @@ jest.mock('ws', () => {
     static last: FakeWebSocket;
     readyState = 1;
     bufferedAmount = 0;
-    handlers: Record<string, (...args: never[]) => void> = {};
+    handlers = new Map<string, (...args: never[]) => void>();
     send = jest.fn((_message: string, callback?: (error?: Error) => void) => callback?.());
     terminate = jest.fn(() => { this.readyState = 3; });
     ping = jest.fn();
-    on(event: string, handler: (...args: never[]) => void) { this.handlers[event] = handler; return this; }
+    on(event: string, handler: (...args: never[]) => void) { this.handlers.set(event, handler); return this; }
     constructor() { FakeWebSocket.last = this; }
   }
   class FakeWebSocketServer {
@@ -30,7 +30,7 @@ jest.mock('ws', () => {
 });
 
 const wsMock = jest.requireMock('ws') as {
-  WebSocket: { last: { readyState: number; bufferedAmount: number; handlers: Record<string, (...args: never[]) => void>;
+  WebSocket: { last: { readyState: number; bufferedAmount: number; handlers: Map<string, (...args: never[]) => void>;
     send: jest.Mock; terminate: jest.Mock; ping: jest.Mock } };
   WebSocketServer: { last: { clients: Set<unknown>; close: jest.Mock } };
 };
@@ -40,7 +40,7 @@ function setup() {
   let changed: (() => void) | undefined;
   const unsubscribe = jest.fn();
   const stop = attachMarketEvents(server, {
-    getCachedStocks: () => [{ ticker: 'AAPL' }] as never,
+    getCachedStocks: () => [],
     subscribe: listener => { changed = listener; return unsubscribe; },
   });
   const upgrade = (url: string, socket = { destroy: jest.fn() }) => {
@@ -53,6 +53,8 @@ function setup() {
 const flushImmediate = () => new Promise<void>(resolve => setImmediate(resolve));
 
 describe('Mocked API: market WebSocket error and lifecycle paths', () => {
+  afterEach(() => jest.useRealTimers());
+
   it('handles closed and backlogged clients while broadcasting cache changes', async () => {
     const f = setup();
     f.upgrade('/api/market/events');
@@ -91,32 +93,27 @@ describe('Mocked API: market WebSocket error and lifecycle paths', () => {
   });
 
   it('handles heartbeat pong and timeout, unrelated upgrades, and shutdown while a broadcast is pending', async () => {
-    const originalSetInterval = global.setInterval;
-    let heartbeat: (() => void) | undefined;
-    jest.spyOn(global, 'setInterval').mockImplementation(((callback: TimerHandler, delay?: number, ...args: unknown[]) => {
-      if (delay === 30_000 && typeof callback === 'function') heartbeat = callback as () => void;
-      return originalSetInterval(callback, delay, ...args);
-    }) as typeof setInterval);
+    jest.useFakeTimers();
     const f = setup();
     const unrelated = f.upgrade('/elsewhere');
     expect(unrelated.destroy).not.toHaveBeenCalled();
     f.upgrade('/api/market/events?source=test');
     const client = wsMock.WebSocket.last;
 
-    heartbeat?.();
+    await jest.advanceTimersByTimeAsync(30_000);
     expect(client.ping).toHaveBeenCalledTimes(1);
-    client.handlers.pong?.();
-    heartbeat?.();
+    client.handlers.get('pong')?.();
+    await jest.advanceTimersByTimeAsync(30_000);
     expect(client.ping).toHaveBeenCalledTimes(2);
-    heartbeat?.();
+    await jest.advanceTimersByTimeAsync(30_000);
     expect(client.terminate).toHaveBeenCalledTimes(1);
-    client.handlers.error?.();
-    client.handlers.close?.();
+    client.handlers.get('error')?.();
+    client.handlers.get('close')?.();
 
     f.update();
     const upgradeHandler = f.server.listeners('upgrade')[0] as (request: unknown, socket: unknown, head: Buffer) => void;
     f.stop();
-    await flushImmediate();
+    await jest.advanceTimersByTimeAsync(0);
     f.update();
     expect(f.unsubscribe).toHaveBeenCalledTimes(1);
     expect(wsMock.WebSocketServer.last.close).toHaveBeenCalledTimes(1);

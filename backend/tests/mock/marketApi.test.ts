@@ -2,7 +2,7 @@ import express from 'express';
 import request from 'supertest';
 import { createMarketRouter } from '../../src/market/routes';
 import { MarketService } from '../../src/market/service';
-import { STOCK_CATALOG } from '../../src/market/catalog';
+import { LIVE_SYMBOLS, STOCK_CATALOG } from '../../src/market/catalog';
 import { FAKE_DATE, HISTORY, T, UNSUPPORTED, expectError } from '../helpers/testkit';
 import { ProviderQuote, PricePoint } from '../../src/market/types';
 
@@ -109,6 +109,13 @@ describe('Mocked API: GET /api/market/stocks', () => {
     expect(res.body.stocks[0].status).toBe('ok');
     expect(res.body.stocks[0].currentPrice).toBe('120');
   });
+
+  it('turns a non-Error batch failure into an unavailable response', async () => {
+    f.fetchQuotes.mockRejectedValue('provider rejected without an Error');
+    const res = await list();
+    expect(res.status).toBe(200);
+    expect(res.body.stocks.every((s: { status: string }) => s.status === 'unavailable')).toBe(true);
+  });
 });
 
 describe('Mocked API: GET /api/market/stocks/:symbol', () => {
@@ -121,6 +128,17 @@ describe('Mocked API: GET /api/market/stocks/:symbol', () => {
     expectError(await one(UNSUPPORTED), 404);
     expect(f.fetchQuotes).not.toHaveBeenCalled();
     expect(f.fetchQuote).not.toHaveBeenCalled();
+  });
+
+  it('returns a server error if catalog metadata disappears during a live lookup', async () => {
+    (LIVE_SYMBOLS as string[]).push('ZZZZ');
+    const catalogLookup = jest.spyOn(STOCK_CATALOG, 'some').mockReturnValue(true);
+    try {
+      expect((await one('ZZZZ')).status).toBe(500);
+    } finally {
+      (LIVE_SYMBOLS as string[]).pop();
+      catalogLookup.mockRestore();
+    }
   });
   it('MKT-11 expired cache + provider error → 200 with stale status', async () => {
     await one(T);

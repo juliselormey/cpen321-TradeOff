@@ -2,7 +2,7 @@ import express, { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { db } from '../../src/prisma/db';
-import { authenticatedHandler, requireAuth } from '../../src/middleware/auth';
+import { authenticatedHandler, authenticatedUserId, requireAuth } from '../../src/middleware/auth';
 
 // Mocked: the user lookup behind authentication fails or returns something impossible.
 jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
@@ -28,6 +28,10 @@ beforeEach(() => {
 });
 
 describe('Mocked: authentication middleware failures', () => {
+  it('authenticatedUserId rejects a request without an established identity', () => {
+    expect(() => authenticatedUserId({} as Request)).toThrow('Authenticated request has no user ID');
+  });
+
   it.each(['/plain', '/wrapped'])('MWF-1 %s: a failing user lookup is a server error, not a pass or a 401', async (path) => {
     m(db.user.findUnique).mockRejectedValue(new Error('db down'));
     const res = await request(app).get(path).set('Authorization', auth());

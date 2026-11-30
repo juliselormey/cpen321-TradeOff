@@ -1,7 +1,7 @@
 import { Prisma } from '../../src/generated/prisma/client';
 import { db } from '../../src/prisma/db';
 import { getServerPrice } from '../../src/trading/settlement';
-import { processPendingLimitOrders } from '../../src/trading/limitWorker';
+import { processPendingLimitOrders, startLimitOrderWorker, stopLimitOrderWorker } from '../../src/trading/limitWorker';
 import { notifyUser } from '../../src/firebase/notifier';
 
 // Mocked: the limit order worker under failures (database errors, price outages, lost races).
@@ -27,6 +27,17 @@ beforeEach(() => {
 });
 
 describe('Mocked: limit order worker failures', () => {
+  it('starts the worker with its default interval', () => {
+    jest.useFakeTimers();
+    try {
+      startLimitOrderWorker();
+      expect(jest.getTimerCount()).toBe(1);
+    } finally {
+      stopLimitOrderWorker();
+      jest.useRealTimers();
+    }
+  });
+
   it('LWF-1 a settlement transaction that fails leaves the order for the next tick and sends no notification', async () => {
     orders.mockResolvedValue([make()]);
     transaction.mockRejectedValue(new Error('Settlement failed'));
@@ -61,5 +72,32 @@ describe('Mocked: limit order worker failures', () => {
     await expect(processPendingLimitOrders()).resolves.toEqual({ processedCount: 3, filledCount: 1 });
     expect(price).toHaveBeenCalledTimes(2);
     expect(transaction).toHaveBeenCalledTimes(1);
+  });
+
+  it('logs a failed fill notification without changing the successful fill result', async () => {
+    orders.mockResolvedValue([make()]);
+    transaction.mockResolvedValue(true);
+    notifier.mockRejectedValue(new Error('push unavailable'));
+
+    await expect(processPendingLimitOrders()).resolves.toEqual({ processedCount: 1, filledCount: 1 });
+    await new Promise(resolve => setImmediate(resolve));
+
+    expect(console.error).toHaveBeenCalledWith('Limit order notification failed', expect.any(Error));
+  });
+
+  it('keeps one timer and reports a scheduled run failure', async () => {
+    jest.useFakeTimers();
+    try {
+      orders.mockRejectedValue(new Error('database failed'));
+      jest.mocked(console.error).mockImplementationOnce(() => { throw new Error('logger failed'); });
+      startLimitOrderWorker(10);
+      startLimitOrderWorker(10);
+      await jest.advanceTimersByTimeAsync(10);
+
+      expect(console.error).toHaveBeenCalledWith('Limit order worker failed', expect.any(Error));
+    } finally {
+      stopLimitOrderWorker();
+      jest.useRealTimers();
+    }
   });
 });

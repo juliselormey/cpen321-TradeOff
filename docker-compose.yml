@@ -12,23 +12,6 @@ services:
     env_file:
       - path: ./backend/.env
     environment:
-      MONGODB_URI: mongodb://mongo:27017/cpen321
-    depends_on:
-      mongo:
-        condition: service_healthy
-
-  mongo:
-    image: mongo:7
-    restart: unless-stopped
-    volumes:
-      - mongo-data:/data/db
-    healthcheck:
-      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
-      start_period: 20s
-
-
-volumes:
-  mongo-data:
+      LOCAL_HTTP: "true"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

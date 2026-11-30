@@ -1,6 +1,8 @@
 module.exports = {
   preset: 'ts-jest',
   testEnvironment: 'node',
+  // Database-backed no-mock suites reset shared tables, so test files must not overlap.
+  maxWorkers: 1,
   // Source files take priority over compiled JavaScript left beside them.
   moduleFileExtensions: ['ts', 'tsx', 'mts', 'cts', 'js', 'mjs', 'cjs', 'jsx', 'json', 'node'],
   transform: {

@@ -1,21 +1,5 @@
 # README: TradeOff installation guide
 
-For automated Market, Trading, Portfolio and existing Social acceptance tests, follow
-[Local E2E Setup](documentation/Local_E2E_Setup.md). It documents the one-time
-MySQL/MariaDB, Google and Alpaca setup, then ordinary `npm run dev` plus a test
-runner. No Docker or special E2E server is required. The general application
-setup below uses the main database and HTTPS; do not mix its URLs/database with
-the isolated local test configuration.
-
-After that setup, keep `npm run dev` running from `backend`, sign in on the Pixel 9
-app and return to Market. From the repository root run
-`.\scripts\run-market-e2e-tests.ps1` for all four Market use cases (Browse Stocks last),
-`.\scripts\run-trading-e2e-tests.ps1` for the four Trading use cases,
-`.\scripts\run-portfolio-e2e-tests.ps1` for the two Portfolio use cases,
-or `.\scripts\run-frontend-e2e-tests.ps1` for all twelve implemented use-case tests one by one.
-Individual commands and saved report locations are listed in
-[Testing](documentation/Testing.md#commands-for-e2e-suites).
-
 ## Introduction
 
 TradeOff is an Android investment-practice app w/ Google sign-in, live market data, virtual trading, portfolios, and a friends leaderboard.
@@ -244,6 +228,22 @@ npm.cmd run build
 npm.cmd run typecheck
 npm.cmd test -- --runInBand --testPathPatterns=tests/mock
 ```
+> [!NOTE]
+> For automated Market, Trading, Portfolio and existing Social acceptance tests, follow
+> [Local E2E Setup](documentation/Local_E2E_Setup.md). It documents the one-time
+> MySQL/MariaDB, Google and Alpaca setup, then ordinary `npm run dev` plus a test
+> runner. No Docker or special E2E server is required. The general application
+> setup below uses the main database and HTTPS; do not mix its URLs/database with
+> the isolated local test configuration.
+>
+> After that setup, keep `npm run dev` running from `backend`, sign in on the Pixel 9
+> app and return to Market. From the repository root run
+> `.\scripts\run-market-e2e-tests.ps1` for all four Market use cases (Browse Stocks last),
+> `.\scripts\run-trading-e2e-tests.ps1` for the four Trading use cases,
+> `.\scripts\run-portfolio-e2e-tests.ps1` for the two Portfolio use cases,
+> or `.\scripts\run-frontend-e2e-tests.ps1` for all twelve implemented use-case tests one by one.
+> Individual commands and saved report locations are listed in
+> [Testing](documentation/Testing.md#commands-for-e2e-suites).
 
 > [!CAUTION]
 > Developers creating new Prisma migrations (i.e. you've built before certain backend features e.g. Firebase push notifs) require a separate shadow database. Create this as soon as possible (else some function of the app map break). Run as MySQL root:

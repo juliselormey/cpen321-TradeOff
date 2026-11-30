@@ -1,6 +1,7 @@
 package com.example.cpen321application.ui.market.data
 
 import com.google.gson.Gson
+import com.google.gson.JsonParseException
 import java.io.IOException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.channels.awaitClose
@@ -18,23 +19,33 @@ data class MarketSnapshot(
     val stocks: List<MarketStock>,
 )
 
+private fun MarketSnapshot.hasValidStocks(): Boolean {
+    // Gson can deserialize missing lists or null entries despite Kotlin's model types.
+    val decodedStocks: List<MarketStock?>? = stocks
+    if (decodedStocks == null) return false
+    return decodedStocks.any { it?.ticker == "AAPL" } &&
+        decodedStocks.all { it != null && !it.ticker.isNullOrBlank() && !it.status.isNullOrBlank() }
+}
+
 class MarketStream(private val client: WebSocket.Factory, private val url: String) {
     fun snapshots() = callbackFlow {
         val gson = Gson()
         var latestRevision = -1L
         val socket = client.newWebSocket(Request.Builder().url(url).build(), object : WebSocketListener() {
             override fun onMessage(webSocket: WebSocket, text: String) {
-                try {
-                    val snapshot = gson.fromJson(text, MarketSnapshot::class.java)
-                    require(snapshot.type == "market.snapshot" && snapshot.stocks.isNotEmpty())
-                    require(snapshot.stocks.any { it.ticker == "AAPL" })
-                    require(snapshot.stocks.all { !it.ticker.isNullOrBlank() && !it.status.isNullOrBlank() })
-                    if (snapshot.revision >= latestRevision) {
-                        latestRevision = snapshot.revision
-                        trySend(snapshot)
-                    }
-                } catch (error: Exception) {
+                val snapshot: MarketSnapshot? = try {
+                    gson.fromJson(text, MarketSnapshot::class.java)
+                } catch (error: JsonParseException) {
                     close(IOException("Could not read live market data", error))
+                    return
+                }
+                if (snapshot?.type != "market.snapshot" || !snapshot.hasValidStocks()) {
+                    close(IOException("Could not read live market data"))
+                    return
+                }
+                if (snapshot.revision >= latestRevision) {
+                    latestRevision = snapshot.revision
+                    trySend(snapshot)
                 }
             }
 

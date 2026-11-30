@@ -8,12 +8,12 @@ import com.example.cpen321application.ApiClient
 import com.example.cpen321application.NotificationDeviceRequest
 import com.example.cpen321application.util.SessionManager
 import com.google.firebase.messaging.FirebaseMessaging
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 import com.google.firebase.installations.FirebaseInstallations
+import java.io.IOException
 import java.util.concurrent.atomic.AtomicBoolean
 
 object NotificationRegistration {
@@ -73,9 +73,7 @@ object NotificationRegistration {
                 } else if (!response.isSuccessful) {
                     Log.w(TAG, "Device registration failed: ${response.code()}")
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
+            } catch (e: IOException) {
                 com.example.cpen321application.util.SafeDiagnostics.failure("Device registration failed", e)
             }
         }
@@ -139,9 +137,7 @@ object NotificationRegistration {
             } else {
                 Log.w(TAG, "Device cleanup unsuccessful: ${response?.code()}")
             }
-        } catch (e: CancellationException) {
-            throw e
-        } catch (e: Exception) {
+        } catch (e: IOException) {
             com.example.cpen321application.util.SafeDiagnostics.failure("Device cleanup failed", e)
         }
     }

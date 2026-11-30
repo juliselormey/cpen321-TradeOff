@@ -115,13 +115,13 @@ describe('Market WebSocket', () => {
     const b = await connect();
     const updated = Promise.all([next(a.socket), next(b.socket)]);
     await Promise.all([f.service.refreshQuotes(), f.service.refreshHistories()]);
-    const snapshots = await updated;
-    expect(snapshots[0]?.stocks.every(stock => stock.currentPrice === '200')).toBe(true);
-    expect(snapshots[0]).toEqual(snapshots[1]);
+    const [firstSnapshot, secondSnapshot] = await updated;
+    expect(firstSnapshot.stocks.every(stock => stock.currentPrice === '200')).toBe(true);
+    expect(firstSnapshot).toEqual(secondSnapshot);
     expect(f.fetchQuotes).toHaveBeenCalledTimes(1);
     expect(f.fetchHistories).toHaveBeenCalledTimes(1);
     const reconnected = await connect();
-    expect(reconnected.message.stocks).toEqual(snapshots[0]?.stocks);
+    expect(reconnected.message.stocks).toEqual(firstSnapshot.stocks);
     expect(f.fetchQuotes).toHaveBeenCalledTimes(1);
   });
 

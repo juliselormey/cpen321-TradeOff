@@ -14,9 +14,9 @@ afterAll(() => db.$disconnect());
 
 describe('Unmocked: authenticateBearer', () => {
   it.each([[undefined], [''], ['Basic abc'], ['bearer lowercase-scheme'], ['Bearer']])('MW-N1 rejects the header %p', async (value) => {
-    const error = await authenticateBearer(value).catch((e) => e);
-    expect(error).toBeInstanceOf(AuthenticationError);
-    expect(error).toMatchObject({ status: 401, message: 'Unauthorized' });
+    const authentication = authenticateBearer(value);
+    await expect(authentication).rejects.toBeInstanceOf(AuthenticationError);
+    await expect(authentication).rejects.toMatchObject({ status: 401, message: 'Unauthorized' });
   });
 
   it('MW-N2 rejects every kind of bad token with 401', async () => {

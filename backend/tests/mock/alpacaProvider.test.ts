@@ -252,10 +252,14 @@ describe('Alpaca rate-limit response handling', () => {
 
     get.mockResolvedValueOnce({ data: JSON.parse('{"__proto__":{"latestTrade":{"p":10,"t":"2026-10-23T15:00:00.000Z"}}}') });
     const quotes = await provider.fetchQuotes(['__proto__']);
-    expect(quotes['__proto__']).toMatchObject({ price: 10 });
+    expect(Object.getOwnPropertyDescriptor(quotes, '__proto__')).toMatchObject({
+      value: { price: 10 },
+    });
 
     get.mockResolvedValueOnce({ data: { bars: JSON.parse('{"__proto__":[{"t":"2026-10-23T15:00:00.000Z","c":10}]}') } });
     const histories = await provider.fetchHistories(['__proto__']);
-    expect(histories['__proto__']).toEqual([{ timestamp: '2026-10-23T15:00:00.000Z', price: 10 }]);
+    expect(Object.getOwnPropertyDescriptor(histories, '__proto__')).toMatchObject({
+      value: [{ timestamp: '2026-10-23T15:00:00.000Z', price: 10 }],
+    });
   });
 });

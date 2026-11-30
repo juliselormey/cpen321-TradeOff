@@ -144,11 +144,12 @@ describe('market service refresh and cache behavior', () => {
   });
 
   it('uses constructor defaults and batch-history refreshes on history reads', async () => {
-    const key = process.env.ALPACA_API_KEY_ID;
-    const secret = process.env.ALPACA_API_SECRET_KEY;
+    const originalEnv = jest.replaceProperty(process, 'env', {
+      ...process.env,
+      ALPACA_API_KEY_ID: '',
+      ALPACA_API_SECRET_KEY: '',
+    });
     try {
-      process.env.ALPACA_API_KEY_ID = '';
-      process.env.ALPACA_API_SECRET_KEY = '';
       const defaultService = new MarketService();
       await expect(defaultService.getStock('AAPL')).resolves.toMatchObject({
         status: 'unavailable',
@@ -156,10 +157,7 @@ describe('market service refresh and cache behavior', () => {
         history: { status: 'unavailable', error: { code: 'MARKET_NOT_CONFIGURED' } },
       });
     } finally {
-      if (key === undefined) delete process.env.ALPACA_API_KEY_ID;
-      else process.env.ALPACA_API_KEY_ID = key;
-      if (secret === undefined) delete process.env.ALPACA_API_SECRET_KEY;
-      else process.env.ALPACA_API_SECRET_KEY = secret;
+      originalEnv.restore();
     }
 
     const fetchHistories = jest.fn(async (symbols: readonly string[]) =>

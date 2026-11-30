@@ -154,8 +154,7 @@ describe('Alpaca rate-limit response handling', () => {
   });
 
   it('uses environment credentials and default constructor arguments', async () => {
-    const key = process.env.ALPACA_API_KEY_ID;
-    const secret = process.env.ALPACA_API_SECRET_KEY;
+    const originalEnv = jest.replaceProperty(process, 'env', { ...process.env });
     try {
       delete process.env.ALPACA_API_KEY_ID;
       delete process.env.ALPACA_API_SECRET_KEY;
@@ -172,10 +171,7 @@ describe('Alpaca rate-limit response handling', () => {
         headers: { 'APCA-API-KEY-ID': 'env-key', 'APCA-API-SECRET-KEY': 'env-secret' },
       }));
     } finally {
-      if (key === undefined) delete process.env.ALPACA_API_KEY_ID;
-      else process.env.ALPACA_API_KEY_ID = key;
-      if (secret === undefined) delete process.env.ALPACA_API_SECRET_KEY;
-      else process.env.ALPACA_API_SECRET_KEY = secret;
+      originalEnv.restore();
     }
   });
 

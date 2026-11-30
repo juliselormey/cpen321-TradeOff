@@ -1,7 +1,7 @@
 import { Prisma } from "../generated/prisma/client";
 import { db } from "../prisma/db";
 import { STARTING_BALANCE } from "../config/trading";
-import { availableShares, fillOrder, getServerPrice, OrderError, runSerializable, Tx } from "./settlement";
+import { availableShares, fillOrder, getServerPrice, OrderError, runSerializable, Tx, type OrderToFill } from "./settlement";
 import { OrderInput, OrderType, parseOrder } from "./orderInput";
 
 const ZERO = new Prisma.Decimal(0);
@@ -83,12 +83,18 @@ async function placeOrderTx(tx: Tx, userId: string, o: OrderInput, price: Prisma
         throw new OrderError(400, "Insufficient shares owned");
     }
 
-    const order = await tx.order.create({
+    const createdOrder: unknown = await tx.order.create({
         data: {
             userId, ticker: o.ticker, side: o.side, type: o.type,
             status: "PENDING", quantity: qty, limitPrice: limit,
         },
     });
+    if (!createdOrder || typeof createdOrder !== "object" || !("id" in createdOrder) || typeof createdOrder.id !== "string") {
+        throw new OrderError(500, "Created order is missing its identifier");
+    }
+    const order: OrderToFill = {
+        id: createdOrder.id, userId, ticker: o.ticker, side: o.side, quantity: qty, limitPrice: limit,
+    };
     if (fills) await fillOrder(tx, order, price);
 
     const [acct, pos, available] = await Promise.all([

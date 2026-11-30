@@ -4,6 +4,8 @@ import request from 'supertest';
 import jwt from 'jsonwebtoken';
 import { createApp } from '../../src/app';
 import { db } from '../../src/prisma/db';
+import { Prisma } from '../../src/generated/prisma/client';
+import * as settlement from '../../src/trading/settlement';
 import { marketService } from '../../src/market/service';
 import { mockTransactions } from '../helpers/mockDb';
 import { LIVE_SYMBOLS } from '../../src/market/catalog';
@@ -112,5 +114,37 @@ describe('Mocked API: database failures degrade to clean 500s', () => {
     const res = await request(app).get('/api/friends/leaderboard').set('Authorization', auth());
     expect(res.status).toBe(200);
     expect(res.body.entries[0]).toEqual(expect.objectContaining({ totalPortfolioValue: null, returnPercent: null }));
+  });
+});
+
+// The persistence result supplies the identifier; settlement uses the validated order inputs.
+describe('Order placement settlement boundary', () => {
+  afterEach(() => jest.restoreAllMocks());
+
+  function arrangeOrderCreation(result: unknown) {
+    m(jest.spyOn(db.account, 'upsert')).mockResolvedValue({ cashBalance: new Prisma.Decimal(1000) });
+    m(jest.spyOn(db.account, 'update')).mockResolvedValue({});
+    m(jest.spyOn(db.order, 'create')).mockResolvedValue(result);
+    m(jest.spyOn(db.account, 'findUniqueOrThrow')).mockResolvedValue({ cashBalance: new Prisma.Decimal(900) });
+    m(jest.spyOn(db.position, 'findUnique')).mockResolvedValue(null);
+    m(jest.spyOn(db.order, 'aggregate')).mockResolvedValue({ _sum: { quantity: null } });
+    return jest.spyOn(settlement, 'fillOrder').mockResolvedValue(true);
+  }
+
+  it('passes a typed order built from validated inputs to settlement', async () => {
+    const fill = arrangeOrderCreation({ id: 'created-order' });
+    await request(app).post('/api/trades/execute/market').set('Authorization', auth())
+      .send({ ticker: SYMBOL, side: 'BUY', quantity: 1 }).expect(200);
+    expect(fill).toHaveBeenCalledWith(db, {
+      id: 'created-order', userId: 'u1', ticker: SYMBOL, side: 'BUY',
+      quantity: new Prisma.Decimal(1), limitPrice: null,
+    }, new Prisma.Decimal(100));
+  });
+
+  it.each([null, {}, { id: 123 }])('rejects a malformed database identifier (%p) before settlement', async result => {
+    const fill = arrangeOrderCreation(result);
+    await request(app).post('/api/trades/execute/market').set('Authorization', auth())
+      .send({ ticker: SYMBOL, side: 'BUY', quantity: 1 }).expect(500);
+    expect(fill).not.toHaveBeenCalled();
   });
 });

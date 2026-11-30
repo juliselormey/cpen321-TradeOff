@@ -8,6 +8,7 @@
 | 2026-11-18 | Section 3.1: Review performed | Record the submitted Excavator review, its scores, major rating-concurrency fault, and supporting PDF/screenshots. |
 | 2026-11-18 | Section 2.4: Codacy type-warning investigation | Expand the investigation into per-pattern issues, locations, justifications, and follow-up actions while preserving earlier findings. |
 | 2026-11-29 | Section 2 updating, Section 3 writeup (2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3) | Updating Codacy Results, peer review transaction and feedback usage before app release |
+| 2026-11-30 | Section 2.4: certificate file-access justification | Record the deployment-only input boundary and primary sources while retaining configurable certificate paths and the visible Codacy finding. |
 
 ---
 
@@ -43,6 +44,33 @@ _(Placeholder for screenshots of Codacy's Issues page)_
   2. ...
 
 - ...
+
+
+#### Certificate file access: retained finding with source-based justification
+
+- **Pattern:** `security/detect-non-literal-fs-filename`.
+- **Location:** [`backend/src/index.ts`, `getCertBuffer`](../backend/src/index.ts),
+  called only by HTTPS server startup for `env.sslKeyPath` and `env.sslCertPath`.
+- **Input boundary:** These paths come from deployment environment variables
+  `SSL_KEY_PATH`/`SSL_CERT_PATH` or the default certificate paths in
+  [`backend/src/config/env.ts`](../backend/src/config/env.ts). They do not come
+  from HTTP requests, app users, route parameters, or uploaded filenames.
+  The buffers go directly to the HTTPS server's TLS key/certificate options.
+- **Reason retained:** Operators need configurable certificate locations for
+  deployment. Hardcoding paths would remove that supported configuration.
+  This startup-only read is not an arbitrary-file-download endpoint. The
+  assessment assumes deployment configuration and the certificate directory
+  are writable only by trusted operators. Control of the environment or local
+  filesystem invalidates that assumption. `path.resolve` is normalization,
+  not validation or a traversal protection mechanism.
+- **Primary sources:** The [ESLint security plugin maintainers](https://github.com/eslint-community/eslint-plugin-security#readme)
+  state that its potential security hotspots require human triage and can include
+  false positives. The [rule documentation](https://github.com/eslint-community/eslint-plugin-security/blob/main/docs/rules/detect-non-literal-fs-filename.md)
+  identifies variable filenames as its trigger. [Node.js TLS documentation](https://nodejs.org/api/tls.html#tlscreatesecurecontextoptions)
+  documents PEM key and certificate buffers as server configuration.
+- **Status:** The finding remains enabled and visible. This is a justification
+  for course-staff review, not a claim that Codacy cleared it. No suppression,
+  file exclusion, or change to the prescribed lint configuration was added.
 
 ---
 

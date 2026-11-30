@@ -9,7 +9,7 @@ import { attachFriendEvents, publishFriendsChanged } from '../../src/realtime/fr
 
 // Mocked: slow or broken clients, dead connections, expiring sessions, and an unavailable user lookup.
 // The normal connect / notify / reconnect flow runs against MySQL in unmocked/friendEvents.test.ts.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 
 const SECRET = 'friend-events-failures-secret';
 const m = (f: unknown) => f as jest.Mock;

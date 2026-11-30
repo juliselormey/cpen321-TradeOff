@@ -5,7 +5,7 @@ import { OrderError, fillOrder, getServerPrice, runSerializable } from '../../sr
 
 // Mocked: settlement under failures (no usable price, write conflicts, lost races, corrupted rows).
 // Successful fills are covered against MySQL in the unmocked suite.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/market/service', () => ({ marketService: { getStock: jest.fn() } }));
 
 const m = (f: unknown) => f as jest.Mock;

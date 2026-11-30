@@ -10,7 +10,7 @@ import { mockTransactions } from '../helpers/mockDb';
 
 // Mocked: Alpaca-derived quotes are bad (stale, zero, NaN, missing) or the lookup fails.
 // Healthy valuation, trading and ranking are covered against MySQL in the unmocked suite.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/market/service', () => ({
   ...jest.requireActual('../../src/market/service'),
   marketService: { getStock: jest.fn() },

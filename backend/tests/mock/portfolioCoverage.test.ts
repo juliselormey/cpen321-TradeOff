@@ -6,7 +6,7 @@ import { db } from '../../src/prisma/db';
 import { marketService } from '../../src/market/service';
 import { mockTransactions } from '../helpers/mockDb';
 
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/market/service', () => ({
   ...jest.requireActual('../../src/market/service'),
   marketService: { getStock: jest.fn() },

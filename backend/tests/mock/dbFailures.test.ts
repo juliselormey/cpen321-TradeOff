@@ -9,7 +9,7 @@ import { LIVE_SYMBOLS } from '../../src/market/catalog';
 
 // Mocked: the database is made to fail. Normal behaviour of every route is covered against MySQL
 // in the unmocked suite; this file proves each route degrades to a clean error instead of crashing.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/market/service', () => ({
   ...jest.requireActual('../../src/market/service'),
   marketService: { getStock: jest.fn() },

@@ -5,7 +5,7 @@ import { db } from '../../src/prisma/db';
 import { authenticatedHandler, requireAuth } from '../../src/middleware/auth';
 
 // Mocked: the user lookup behind authentication fails or returns something impossible.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 
 const secret = 'middleware-failures-secret';
 const m = (f: unknown) => f as jest.Mock;

@@ -6,7 +6,7 @@ import { notifyUser } from '../../src/firebase/notifier';
 
 // Mocked: the limit order worker under failures (database errors, price outages, lost races).
 // Matching, fills and notifications on the happy path are covered against MySQL in the unmocked suite.
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 jest.mock('../../src/trading/settlement', () => ({ getServerPrice: jest.fn(), fillOrder: jest.fn() }));
 jest.mock('../../src/firebase/notifier', () => ({ notifyUser: jest.fn() }));
 

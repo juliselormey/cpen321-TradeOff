@@ -6,7 +6,7 @@ jest.mock('google-auth-library', () => ({
   // Resolved lazily: the service builds its client while it is being imported.
   OAuth2Client: jest.fn().mockImplementation(() => ({ verifyIdToken: (...args: unknown[]) => mockVerifyIdToken(...args) })),
 }));
-jest.mock('../../src/prisma/db', () => require('../helpers/mockDb').mockDbModule());
+jest.mock('../../src/prisma/db', () => jest.requireActual<typeof import('../helpers/mockDb')>('../helpers/mockDb').mockDbModule());
 
 const ticket = (payload: unknown) => ({ getPayload: () => payload });
 

@@ -13,7 +13,7 @@ export async function findOrCreateUser(google: {
     googleSub: string;
     email: string;
     name?: string | undefined;
-}) {
+}): Promise<{ id: string; email: string; displayName: string | null; isBanned: boolean }> {
     const existing = await db.user.findUnique({
         where: { googleSub: google.googleSub },
     });

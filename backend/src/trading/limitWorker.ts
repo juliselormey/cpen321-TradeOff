@@ -1,22 +1,20 @@
 import { Prisma } from "../generated/prisma/client";
 import { db } from "../prisma/db";
-import { fillOrder, getServerPrice } from "./settlement";
+import { fillOrder, getServerPrice, type OrderToFill } from "./settlement";
 import { notifyUser } from "../firebase/notifier";
 
 let running = false;
 
-type PendingOrder = Awaited<ReturnType<typeof db.order.findMany>>[number];
-
-const crosses = (order: PendingOrder, price: Prisma.Decimal) =>
+const crosses = (order: OrderToFill, price: Prisma.Decimal) =>
     order.limitPrice != null && (order.side === "BUY" ? price.lte(order.limitPrice) : price.gte(order.limitPrice));
 
 export async function processPendingLimitOrders() {
     if (running) return { processedCount: 0, filledCount: 0 }; // don't overlap runs
     running = true;
     try {
-        const pending = await db.order.findMany({ where: { status: "PENDING", type: "LIMIT" } });
+        const pending: OrderToFill[] = await db.order.findMany({ where: { status: "PENDING", type: "LIMIT" } });
 
-        const byTicker = new Map<string, PendingOrder[]>();
+        const byTicker = new Map<string, OrderToFill[]>();
         for (const order of pending) {
             const group = byTicker.get(order.ticker) ?? [];
             group.push(order);

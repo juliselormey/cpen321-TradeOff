@@ -1,8 +1,8 @@
-import { Prisma } from "../generated/prisma/client";
+import { Prisma, type Account, type Order, type Trade } from "../generated/prisma/client";
 import { Router } from "express";
 import { db } from "../prisma/db";
 import { authenticatedHandler } from "../middleware/auth";
-import { PriceUnavailableError, loadPrices, valuePortfolio } from "../market/valuation";
+import { PriceUnavailableError, loadPrices, valuePortfolio, type ValuationInput } from "../market/valuation";
 
 export const portfolioRouter = Router();
 
@@ -15,7 +15,8 @@ portfolioRouter.get("/", authenticatedHandler(async (req, res) => {
     const userId = req.userId;
 
     try {
-        const [account, positions, recentTrades, pendingOrders] = await db.$transaction(async tx => Promise.all([
+        const [account, positions, recentTrades, pendingOrders]: [Account | null, ValuationInput["positions"], Trade[], Order[]] =
+            await db.$transaction(async tx => Promise.all([
             tx.account.findUnique({ where: { userId } }),
             tx.position.findMany({ where: { userId } }),
             tx.trade.findMany({ where: { userId }, orderBy: { createdAt: "desc" }, take: 100 }),

@@ -30,8 +30,10 @@ export function mockDbModule() {
 }
 
 /** Execute route snapshot callbacks against the same mocked model methods. */
-export function mockTransactions(db: { $transaction: unknown }): void {
-  (db.$transaction as jest.Mock).mockImplementation(
+export function mockTransactions(db: unknown): void {
+  const { $transaction } = db as { $transaction: unknown };
+  if (!jest.isMockFunction($transaction)) throw new Error("Expected a mocked database transaction");
+  $transaction.mockImplementation(
     (work: ((tx: unknown) => unknown) | Promise<unknown>[]) =>
       typeof work === 'function' ? work(db) : Promise.all(work),
   );

@@ -4,7 +4,14 @@ import { hasErrorCode } from "../util/dbErrors";
 import { marketService } from "../market/service";
 
 export type Tx = Prisma.TransactionClient;
-type Order = Prisma.OrderGetPayload<Record<string, never>>;
+export interface OrderToFill {
+    id: string;
+    userId: string;
+    ticker: string;
+    side: "BUY" | "SELL";
+    quantity: Prisma.Decimal;
+    limitPrice: Prisma.Decimal | null;
+}
 interface SerializableOptions {
     isolationLevel: "Serializable";
 }
@@ -67,7 +74,7 @@ export async function availableShares(tx: Tx, userId: string, ticker: string): P
  * PENDING (e.g. cancelled while the worker was running). Throws on bad state,
  * which rolls the whole transaction back, including the status claim.
  */
-export async function fillOrder(tx: Tx, order: Order, price: Prisma.Decimal): Promise<boolean> {
+export async function fillOrder(tx: Tx, order: OrderToFill, price: Prisma.Decimal): Promise<boolean> {
     const claimed = await tx.order.updateMany({
         where: { id: order.id, status: "PENDING" },
         data: { status: "FILLED", executedPrice: price },

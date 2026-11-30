@@ -1,8 +1,8 @@
 import { Prisma } from '../../src/generated/prisma/client';
-import { PriceUnavailableError, STARTING_BALANCE, valuePortfolio } from '../../src/market/valuation';
+import { PriceUnavailableError, STARTING_BALANCE, valuePortfolio, type ValuationInput } from '../../src/market/valuation';
 
 // valuePortfolio is a pure function: no database, no market, nothing to mock.
-const dec = (v: number) => new Prisma.Decimal(v);
+const dec = (v: number): ValuationInput["positions"][number]["quantity"] => new Prisma.Decimal(v);
 const acct = (cash: number, starting: number) => ({ cashBalance: dec(cash), startingBalance: dec(starting) });
 
 describe('valuePortfolio', () => {

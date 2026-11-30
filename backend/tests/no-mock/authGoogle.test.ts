@@ -43,9 +43,12 @@ describe('Unmocked API: POST /api/auth/google (verified Google identity)', () =>
     google.mockResolvedValue(identity() as never);
     const first = await signIn();
     const second = await signIn();
-    const sub = (r: { body: { accessToken: string } }) => (jwt.decode(r.body.accessToken) as jwt.JwtPayload).sub;
+    const sub = (body: unknown) => {
+      const { accessToken } = body as { accessToken: string };
+      return (jwt.decode(accessToken) as jwt.JwtPayload).sub;
+    };
     expect(second.status).toBe(200);
-    expect(sub(second)).toBe(sub(first));
+    expect(sub(second.body)).toBe(sub(first.body));
     expect(await db.user.count()).toBe(1);
     expect(await db.account.count()).toBe(1);
   });

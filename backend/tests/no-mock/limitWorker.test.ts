@@ -24,7 +24,7 @@ const tick = () => worker.processPendingLimitOrders();
 const setPrice = (p: number) => { mockMarket.price = p; mockMarket.fail = false; expireCache(); };
 const limit = (uid: string, o: object = {}) =>
   request(app).post('/api/trades/execute/limit').set(bearer(uid)).send({ ticker: T, side: 'buy', quantity: 1, limitPrice: 100, ...o });
-const idOf = (res: { body: unknown }) => (res.body as { orderId: string }).orderId;
+const idOf = (response: unknown) => (response as { body: { orderId: string } }).body.orderId;
 // Poll at a real interval so a busy CI database gets time to finish the worker's
 // asynchronous transaction even though this suite otherwise uses fake timers.
 const until = async (check: () => Promise<boolean>, timeoutMs = 10_000) => {
@@ -161,7 +161,7 @@ describe('Unmocked: limit order notifications and bad data', () => {
     errors.mockRestore();
   });
   it('LW-N11 an order for a symbol outside the catalog is skipped', async () => {
-    const order = await db.order.create({ data: { userId: A, ticker: 'ZZZZ', side: 'BUY', type: 'LIMIT', status: 'PENDING', quantity: 1, limitPrice: 100 } });
+    const order: { id: string } = await db.order.create({ data: { userId: A, ticker: 'ZZZZ', side: 'BUY', type: 'LIMIT', status: 'PENDING', quantity: 1, limitPrice: 100 } });
     expect(await tick()).toEqual({ processedCount: 1, filledCount: 0 });
     expect((await getOrder(order.id))?.status).toBe('PENDING');
   });

@@ -4,7 +4,7 @@ import { db } from "../prisma/db";
 import { asyncHandler } from "../util/asyncHandler";
 import { hasErrorCode } from "../util/dbErrors";
 import { notifyUser } from "../firebase/notifier";
-import { loadPrices, valuePortfolio } from "../market/valuation";
+import { loadPrices, valuePortfolio, type ValuationInput } from "../market/valuation";
 import { publishFriendsChanged } from "../realtime/friendEvents";
 
 export const friendsRouter = Router();
@@ -29,7 +29,8 @@ friendsRouter.get("/leaderboard", asyncHandler(async (req, res) => {
     const userId = authenticatedUserId(req);
     // Query relationships in the same statement as profiles, so only currently
     // accepted friends (in either direction) and the caller are returned.
-    const users = await db.user.findMany({
+    const users: ({ id: string; username: string | null; displayName: string | null; avatarUrl: string | null } &
+        Pick<ValuationInput, "account" | "positions"> & { orders: ValuationInput["pendingBuyOrders"] })[] = await db.user.findMany({
         where: { isBanned: false, OR: [
             { id: userId },
             { sentFriendships: { some: { recipientId: userId, status: "ACCEPTED" } } },
@@ -107,7 +108,7 @@ friendsRouter.post("/requests", asyncHandler(async (req, res) => {
         res.status(400).json({ error: "Username must be 3–24 letters, numbers or underscores" });
         return;
     }
-    const recipient = await db.user.findUnique({ where: { username },
+    const recipient: { id: string; isBanned: boolean } | null = await db.user.findUnique({ where: { username },
         select: { id: true, isBanned: true } });
     if (!recipient || recipient.isBanned) {
         res.status(404).json({ error: "Username not found" });
@@ -166,7 +167,8 @@ async function changeFriendship(
 async function notifyAccepted(id: string): Promise<void> {
     try {
         if (!db?.friendship?.findUnique) return;
-        const friendship = await db.friendship.findUnique({ where: { id }, include: profiles });
+        const friendship: { senderId: string; recipient: { displayName: string | null } } | null =
+            await db.friendship.findUnique({ where: { id }, include: profiles });
         if (friendship) {
             await notifyUser(
                 friendship.senderId,

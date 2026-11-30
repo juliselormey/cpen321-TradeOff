@@ -36,7 +36,7 @@ const market = (uid: string, o: object = {}) =>
 const limit = (uid: string, o: object = {}) =>
   request(app).post('/api/trades/execute/limit').set(bearer(uid)).send({ ticker: T, side: 'buy', quantity: 1, limitPrice: 100, ...o });
 const cancel = (uid: string, id: string) => request(app).post(`/api/trades/orders/${id}/cancel`).set(bearer(uid));
-const orderIdFrom = (res: { body: unknown }) => (res.body as { orderId: string }).orderId;
+const orderIdFrom = (response: unknown) => (response as { body: { orderId: string } }).body.orderId;
 
 describe('Unmocked API: POST /api/trades/execute/market', () => {
   it('TRD-N1 buy debits cash, creates the position, records one trade (UC-09)', async () => {

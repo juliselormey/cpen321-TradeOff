@@ -16,7 +16,7 @@ export async function resetDb() {
   ]);
 }
 
-export async function createUser(o: { cash?: number; name?: string; username?: string } = {}) {
+export async function createUser(o: { cash?: number; name?: string; username?: string } = {}): Promise<string> {
   n += 1;
   const suffix = randomBytes(8).toString('hex');
   const u = await db.user.create({

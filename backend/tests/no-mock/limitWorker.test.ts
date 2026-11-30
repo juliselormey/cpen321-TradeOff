@@ -49,7 +49,7 @@ beforeEach(async () => {
   A = await createUser({ cash: 10000 });
   B = await createUser({ cash: 10000 });
 });
-afterEach(() => worker.stopLimitOrderWorker());
+afterEach(() => { worker.stopLimitOrderWorker(); });
 
 describe('Unmocked: limit order matching (processPendingLimitOrders)', () => {
   it('LW-N1 a buy fills when the price falls to its limit; the held difference is refunded', async () => {

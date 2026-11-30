@@ -32,7 +32,7 @@ beforeEach(async () => {
 afterEach(async () => {
     for (const client of clients) client.terminate();
     stop();
-    await new Promise<void>(resolve => server.close(() => resolve()));
+    await new Promise<void>(resolve => server.close(() => { resolve(); }));
 });
 
 function nextMessage(client: WebSocket): Promise<{ type: string; revision: number; stocks: MarketStock[] }> {
@@ -70,7 +70,7 @@ test('provider failure retains stale cached prices and the next cache event reco
 test('shutdown closes subscribers, unsubscribes once and removes the upgrade handler', async () => {
     const client = connect();
     await nextMessage(client);
-    const closed = new Promise<void>(resolve => client.once('close', () => resolve()));
+    const closed = new Promise<void>(resolve => client.once('close', () => { resolve(); }));
     stop();
     stop();
     await closed;

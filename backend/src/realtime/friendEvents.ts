@@ -52,7 +52,7 @@ export function attachFriendEvents(server: Server): () => void {
                 group.add(client);
                 alive.add(client);
                 client.on('pong', () => alive.add(client));
-                client.on('error', () => client.terminate());
+                client.on('error', () => { client.terminate(); });
                 // Check expiration on a bounded interval, avoiding overflowing setTimeout
                 // for long-lived tokens. REST refreshes continue to check account status.
                 const expiration = setInterval(() => {

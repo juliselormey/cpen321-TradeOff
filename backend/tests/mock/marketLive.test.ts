@@ -85,17 +85,17 @@ describe('Market WebSocket', () => {
 
   afterEach(async () => {
     const closed = clients.filter(client => client.readyState !== WebSocket.CLOSED)
-      .map(client => new Promise<void>(resolve => client.once('close', () => resolve())));
+      .map(client => new Promise<void>(resolve => client.once('close', () => { resolve(); })));
     for (const client of clients.splice(0)) client.terminate();
     stop();
     stopFriends();
     await Promise.all(closed);
-    await new Promise<void>(resolve => server.close(() => resolve()));
+    await new Promise<void>(resolve => server.close(() => { resolve(); }));
   });
 
   function next(socket: WebSocket): Promise<{ type: string; revision: number; stocks: { ticker: string; currentPrice: string | null; status: string }[] }> {
     return new Promise((resolve, reject) => {
-      socket.once('message', data => resolve(JSON.parse(String(data))));
+      socket.once('message', data => { resolve(JSON.parse(String(data))); });
       socket.once('error', reject);
     });
   }

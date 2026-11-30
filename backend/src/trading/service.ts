@@ -6,7 +6,7 @@ import { OrderInput, OrderType, parseOrder } from "./orderInput";
 
 const ZERO = new Prisma.Decimal(0);
 
-export async function getPosition(userId: string, ticker: string) {
+export function getPosition(userId: string, ticker: string) {
     return db.$transaction(async tx => {
         const [account, position, availableQuantity] = await Promise.all([
             tx.account.findUnique({ where: { userId } }),
@@ -32,7 +32,7 @@ export async function getPendingOrders(userId: string) {
     })) };
 }
 
-export async function cancelOrder(userId: string, orderId: string) {
+export function cancelOrder(userId: string, orderId: string) {
     return db.$transaction(async (tx) => {
         // Conditional claim: only one of cancel / worker fill can win a PENDING order.
         const { count } = await tx.order.updateMany({

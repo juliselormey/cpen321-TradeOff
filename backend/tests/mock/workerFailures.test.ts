@@ -53,10 +53,10 @@ describe('Mocked: limit order worker failures', () => {
 
   it('LWF-4 a ticker with no price is skipped; other tickers still fill; each ticker is priced once', async () => {
     orders.mockResolvedValue([make({ id: 'a1' }), make({ id: 'a2' }), make({ id: 'm1', ticker: 'MSFT' })]);
-    price.mockImplementation(async (ticker) => {
+    price.mockImplementation((ticker) => Promise.resolve().then(() => {
       if (ticker === 'AAPL') throw new Error('Price unavailable');
       return dec(90);
-    });
+    }));
     transaction.mockResolvedValue(true);
     await expect(processPendingLimitOrders()).resolves.toEqual({ processedCount: 3, filledCount: 1 });
     expect(price).toHaveBeenCalledTimes(2);

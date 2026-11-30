@@ -10,13 +10,13 @@ import { MarketProviderError } from '../../src/market/types';
 jest.mock('../../src/prisma/db', () => ({ db: {} }));
 
 function fixture() {
-  const fetchQuotes = jest.fn().mockImplementation(async (symbols: string[]) => Object.fromEntries(
+  const fetchQuotes = jest.fn().mockImplementation((symbols: string[]) => Promise.resolve().then(() => Object.fromEntries(
     symbols.map(symbol => [symbol, { price: 200, change: 2, percentageChange: 1,
       quoteAsOf: new Date().toISOString() }]),
-  ));
-  const fetchHistories = jest.fn().mockImplementation(async (symbols: string[]) => Object.fromEntries(
+  )));
+  const fetchHistories = jest.fn().mockImplementation((symbols: string[]) => Promise.resolve().then(() => Object.fromEntries(
     symbols.map(symbol => [symbol, [{ price: 198, timestamp: '2026-11-01T00:00:00Z' }]]),
-  ));
+  )));
   const service = new MarketService({ fetchQuotes, fetchHistories, fetchQuote: jest.fn(), fetchHistory: jest.fn() }, () => Date.now());
   return { service, fetchQuotes, fetchHistories };
 }

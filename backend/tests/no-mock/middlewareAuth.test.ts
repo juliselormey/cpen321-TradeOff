@@ -59,8 +59,8 @@ describe('Unmocked: requireAuth and authenticatedHandler', () => {
   const guarded = jest.fn();
   const app = express();
   app.get('/plain', requireAuth, (req: Request, res: Response) => { guarded(); res.json({ userId: req.userId }); });
-  app.get('/wrapped', authenticatedHandler(async (req, res) => { guarded(); res.json({ userId: req.userId }); }));
-  app.get('/wrapped-fails', authenticatedHandler(async () => { throw new Error('handler exploded'); }));
+  app.get('/wrapped', authenticatedHandler((req, res) => Promise.resolve().then(() => { guarded(); res.json({ userId: req.userId }); })));
+  app.get('/wrapped-fails', authenticatedHandler(() => Promise.resolve().then(() => { throw new Error('handler exploded'); })));
   app.use((err: Error, _req: Request, res: Response, _next: NextFunction) => { res.status(500).json({ error: err.message }); });
 
   beforeEach(() => guarded.mockClear());

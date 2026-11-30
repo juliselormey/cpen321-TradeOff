@@ -42,7 +42,7 @@ beforeEach(() => {
   mockTransactions(db);
   jest.spyOn(console, 'error').mockImplementation(() => undefined);
   process.env.JWT_SECRET = secret;
-  m(db.user.findUnique).mockImplementation(async (args: any) => ({ id: args?.where?.id ?? 'u1', isBanned: false }));
+  m(db.user.findUnique).mockImplementation((args: any) => Promise.resolve().then(() => ({ id: args?.where?.id ?? 'u1', isBanned: false })));
 });
 
 describe('Mocked: loadPrices with bad quotes', () => {

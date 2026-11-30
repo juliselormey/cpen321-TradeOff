@@ -14,15 +14,15 @@ const history: PricePoint[] = [{ timestamp: new Date(START).toISOString(), price
 describe('market service refresh and cache behavior', () => {
   it('warms batch caches, reads them without fetching, and notifies only active listeners', async () => {
     let now = START;
-    const fetchQuotes = jest.fn(async (symbols: readonly string[]) =>
-      Object.fromEntries(symbols.map(symbol => [symbol, quote()]))
+    const fetchQuotes = jest.fn((symbols: readonly string[]) =>
+      Promise.resolve().then(() => Object.fromEntries(symbols.map(symbol => [symbol, quote()])))
     );
-    const fetchHistories = jest.fn(async (symbols: readonly string[]) =>
-      Object.fromEntries(symbols.map(symbol => [symbol, history]))
+    const fetchHistories = jest.fn((symbols: readonly string[]) =>
+      Promise.resolve().then(() => Object.fromEntries(symbols.map(symbol => [symbol, history])))
     );
     const provider: QuoteProvider = {
-      fetchQuote: jest.fn(async () => quote()),
-      fetchHistory: jest.fn(async () => history),
+      fetchQuote: jest.fn(() => Promise.resolve(quote())),
+      fetchHistory: jest.fn(() => Promise.resolve(history)),
       fetchQuotes,
       fetchHistories,
     };
@@ -61,8 +61,8 @@ describe('market service refresh and cache behavior', () => {
   });
 
   it('uses single-symbol provider methods and serves repeated stock reads from cache', async () => {
-    const fetchQuote = jest.fn(async () => quote(123));
-    const fetchHistory = jest.fn(async () => history);
+    const fetchQuote = jest.fn(() => Promise.resolve(quote(123)));
+    const fetchHistory = jest.fn(() => Promise.resolve(history));
     const service = new MarketService({ fetchQuote, fetchHistory }, () => START);
 
     const stock = await service.getStock('AAPL');
@@ -78,7 +78,7 @@ describe('market service refresh and cache behavior', () => {
   it('defers a rate-limited cache entry, then refreshes it after its retry time', async () => {
     let now = START;
     let attempts = 0;
-    const fetchQuotes = jest.fn(async (symbols: readonly string[]) => {
+    const fetchQuotes = jest.fn((symbols: readonly string[]) => Promise.resolve().then(() => {
       attempts++;
       return Object.fromEntries(symbols.map(symbol => [
         symbol,
@@ -86,13 +86,13 @@ describe('market service refresh and cache behavior', () => {
           ? new MarketProviderError('PROVIDER_RATE_LIMITED', 'Rate limited', 12_000)
           : quote(125),
       ]));
-    });
-    const fetchHistories = jest.fn(async (symbols: readonly string[]) =>
-      Object.fromEntries(symbols.map(symbol => [symbol, history]))
+    }));
+    const fetchHistories = jest.fn((symbols: readonly string[]) =>
+      Promise.resolve().then(() => Object.fromEntries(symbols.map(symbol => [symbol, history])))
     );
     const provider: QuoteProvider = {
-      fetchQuote: jest.fn(async () => quote()),
-      fetchHistory: jest.fn(async () => history),
+      fetchQuote: jest.fn(() => Promise.resolve(quote())),
+      fetchHistory: jest.fn(() => Promise.resolve(history)),
       fetchQuotes,
       fetchHistories,
     };
@@ -113,8 +113,8 @@ describe('market service refresh and cache behavior', () => {
   });
 
   it('serves an empty cache without provider calls, lists stocks, and validates history symbols', async () => {
-    const fetchQuote = jest.fn(async () => quote());
-    const fetchHistory = jest.fn(async () => history);
+    const fetchQuote = jest.fn(() => Promise.resolve(quote()));
+    const fetchHistory = jest.fn(() => Promise.resolve(history));
     const service = new MarketService({ fetchQuote, fetchHistory }, () => START);
 
     expect(service.getCachedStocks()).toHaveLength(100);
@@ -162,12 +162,12 @@ describe('market service refresh and cache behavior', () => {
       else process.env.ALPACA_API_SECRET_KEY = secret;
     }
 
-    const fetchHistories = jest.fn(async (symbols: readonly string[]) =>
-      Object.fromEntries(symbols.map(symbol => [symbol, history]))
+    const fetchHistories = jest.fn((symbols: readonly string[]) =>
+      Promise.resolve().then(() => Object.fromEntries(symbols.map(symbol => [symbol, history])))
     );
     const service = new MarketService({
-      fetchQuote: jest.fn(async () => quote()),
-      fetchHistory: jest.fn(async () => history),
+      fetchQuote: jest.fn(() => Promise.resolve(quote())),
+      fetchHistory: jest.fn(() => Promise.resolve(history)),
       fetchHistories,
     }, () => START);
     await expect(service.getHistory('AAPL')).resolves.toMatchObject({ status: 'ok', points: history });
@@ -178,11 +178,11 @@ describe('market service refresh and cache behavior', () => {
     let now = START;
     let fail = false;
     const service = new MarketService({
-      fetchQuote: jest.fn(async () => quote()),
-      fetchHistory: jest.fn(async () => {
+      fetchQuote: jest.fn(() => Promise.resolve(quote())),
+      fetchHistory: jest.fn(() => Promise.resolve().then(() => {
         if (fail) throw new MarketProviderError('PROVIDER_UNAVAILABLE', 'History unavailable', 9_000);
         return history;
-      }),
+      })),
     }, () => now);
     await service.getHistory('AAPL');
 
@@ -200,8 +200,8 @@ describe('market service refresh and cache behavior', () => {
   it('handles a rejected batch-history request as unavailable without points', async () => {
     const fetchHistories = jest.fn().mockRejectedValue(new Error('history batch failed'));
     const service = new MarketService({
-      fetchQuote: jest.fn(async () => quote()),
-      fetchHistory: jest.fn(async () => history),
+      fetchQuote: jest.fn(() => Promise.resolve(quote())),
+      fetchHistory: jest.fn(() => Promise.resolve(history)),
       fetchHistories,
     }, () => START);
 
@@ -215,8 +215,8 @@ describe('market service refresh and cache behavior', () => {
 
   it('notifies subscribers without letting listener exceptions fail a refresh', async () => {
     const service = new MarketService({
-      fetchQuote: jest.fn(async () => quote()),
-      fetchHistory: jest.fn(async () => history),
+      fetchQuote: jest.fn(() => Promise.resolve(quote())),
+      fetchHistory: jest.fn(() => Promise.resolve(history)),
     }, () => START);
     const throwingListener = jest.fn(() => { throw new Error('listener failure'); });
     const listener = jest.fn();
@@ -234,17 +234,17 @@ describe('market service refresh and cache behavior', () => {
   it('records missing and provider-error batch results while preserving the previous quote', async () => {
     let now = START;
     let attempt = 0;
-    const fetchQuotes = jest.fn(async (symbols: readonly string[]) => {
+    const fetchQuotes = jest.fn((symbols: readonly string[]) => Promise.resolve().then(() => {
       attempt++;
       if (attempt === 1) return Object.fromEntries(symbols.map(symbol => [symbol, quote(100)]));
       return Object.fromEntries(symbols.filter(symbol => symbol !== 'AAPL' && symbol !== 'MSFT')
         .map(symbol => [symbol, quote(110)]).concat([
           ['MSFT', new MarketProviderError('PROVIDER_AUTH_ERROR', 'Auth rejected', 15_000)] as any,
         ]));
-    });
+    }));
     const service = new MarketService({
-      fetchQuote: jest.fn(async () => quote()),
-      fetchHistory: jest.fn(async () => history),
+      fetchQuote: jest.fn(() => Promise.resolve(quote())),
+      fetchHistory: jest.fn(() => Promise.resolve(history)),
       fetchQuotes,
     }, () => now);
     await service.getStock('AAPL');
@@ -275,8 +275,8 @@ describe('market service refresh and cache behavior', () => {
     const pending = new Promise<Record<string, ProviderQuote>>(resolve => { release = resolve; });
     const fetchQuotes = jest.fn(() => pending);
     const service = new MarketService({
-      fetchQuote: jest.fn(async () => quote()),
-      fetchHistory: jest.fn(async () => history),
+      fetchQuote: jest.fn(() => Promise.resolve(quote())),
+      fetchHistory: jest.fn(() => Promise.resolve(history)),
       fetchQuotes,
     }, () => START);
 
@@ -288,8 +288,8 @@ describe('market service refresh and cache behavior', () => {
     expect(service.getCachedStocks()[0]).toMatchObject({ status: 'ok', currentPrice: '100' });
 
     const failureService = new MarketService({
-      fetchQuote: jest.fn(async () => quote()),
-      fetchHistory: jest.fn(async () => history),
+      fetchQuote: jest.fn(() => Promise.resolve(quote())),
+      fetchHistory: jest.fn(() => Promise.resolve(history)),
       fetchQuotes: jest.fn().mockRejectedValue(new Error('provider offline')),
     }, () => START);
     await failureService.refreshQuotes();
@@ -305,16 +305,16 @@ describe('market service refresh and cache behavior', () => {
       timestamp: new Date(START - i * 86_400_000).toISOString(),
       price: i + 1,
     }));
-    const fetchQuote = jest.fn(async () => {
+    const fetchQuote = jest.fn(() => Promise.resolve().then(() => {
       quoteCount++;
       return {
         ...quote(quoteCount === 2 ? 99 : 100 + quoteCount),
         quoteAsOf: new Date(quoteCount === 2 ? START - 1 : now).toISOString(),
       };
-    });
+    }));
     const service = new MarketService({
       fetchQuote,
-      fetchHistory: jest.fn(async () => bars),
+      fetchHistory: jest.fn(() => Promise.resolve(bars)),
     }, () => now);
 
     await service.getStock('AAPL');

@@ -418,6 +418,8 @@ reports and attach execution evidence for each required use case below.
 
 ### 4.2. Tests
 
+**December 1 Android E2E results.** The full run on Pixel 9 (API 36) passed 19 of 20 tests, with zero skipped. Browse Stocks failed its final account check after the session expired. The separate Browse Stocks rerun after signing in passed 1 of 1 test.
+
 - **Use Case: Browse Stocks**
 
   - **Expected Behaviors:**
@@ -432,7 +434,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 1/1 tests passed, 0 skipped. Passed in a separate rerun after signing in again.
+
+    ![Browse Stocks Android E2E result](reports/android-e2e/2026-12-01/browse-stocks/browse-stocks-e2e-result.png)
 
 - **Use Case: Search Stocks**
 
@@ -450,7 +454,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 1/1 tests passed, 0 skipped.
+
+    ![Search Stocks Android E2E result](reports/android-e2e/2026-12-01/search-stocks/search-stocks-e2e-result.png)
 
 - **Use Case: View Stock Details**
 
@@ -468,7 +474,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 1/1 tests passed, 0 skipped.
+
+    ![View Stock Details Android E2E result](reports/android-e2e/2026-12-01/view-stock-details/view-stock-details-e2e-result.png)
 
 - **Use Case: Manage Favorite Stocks**
 
@@ -487,7 +495,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 1/1 tests passed, 0 skipped.
+
+    ![Manage Favorite Stocks Android E2E result](reports/android-e2e/2026-12-01/manage-favorites/manage-favorites-e2e-result.png)
 
 - **Use Case: Place Market Buy**
 
@@ -507,7 +517,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 5/5 tests passed, 0 skipped.
+
+    ![Place Market Buy Android E2E result](reports/android-e2e/2026-12-01/place-market-buy/place-market-buy-e2e-result.png)
 
 - **Use Case: Place Limit Order**
 
@@ -526,7 +538,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 1/1 tests passed, 0 skipped.
+
+    ![Place Limit Order Android E2E result](reports/android-e2e/2026-12-01/place-limit-order/place-limit-order-e2e-result.png)
 
 - **Use Case: Cancel Pending Orders**
 
@@ -544,7 +558,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 1/1 tests passed, 0 skipped.
+
+    ![Cancel Pending Orders Android E2E result](reports/android-e2e/2026-12-01/cancel-pending-orders/cancel-pending-orders-e2e-result.png)
 
 - **Use Case: Sell Shares**
 
@@ -565,7 +581,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 1/1 tests passed, 0 skipped.
+
+    ![Sell Shares Android E2E result](reports/android-e2e/2026-12-01/sell-shares/sell-shares-e2e-result.png)
 
 - **Use Case: View Portfolio**
 
@@ -583,7 +601,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 5/5 tests passed, 0 skipped.
+
+    ![View Portfolio Android E2E result](reports/android-e2e/2026-12-01/view-portfolio/view-portfolio-e2e-result.png)
 
 - **Use Case: View Transaction History**
 
@@ -601,7 +621,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 1/1 tests passed, 0 skipped.
+
+    ![View Transaction History Android E2E result](reports/android-e2e/2026-12-01/view-transaction-history/view-transaction-history-e2e-result.png)
 
 - **Use Case: Send Friend Request**
 
@@ -619,7 +641,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 1/1 tests passed, 0 skipped.
+
+    ![Send Friend Request Android E2E result](reports/android-e2e/2026-12-01/send-friend-request/send-friend-request-e2e-result.png)
 
 - **Use Case: View Leaderboard**
 
@@ -636,7 +660,9 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** Pending final Android E2E report.
+    **Execution evidence:** 1/1 tests passed, 0 skipped.
+
+    ![View Leaderboard Android E2E result](reports/android-e2e/2026-12-01/view-leaderboard/view-leaderboard-e2e-result.png)
 
 
 ---

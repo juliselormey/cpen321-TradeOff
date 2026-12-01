@@ -87,31 +87,47 @@ abstract class TradingE2ESupport {
         waitFor("Live")
     }
     private fun ensureMarket() {
-        // Recreating Activity restores Navigation's current route; it need not be Market.
-        if (compose.onAllNodesWithTag("market-list").fetchSemanticsNodes().isEmpty()) {
-            if (compose.onAllNodesWithContentDescription("Back to Market").fetchSemanticsNodes().isNotEmpty()) {
-                compose.onNodeWithContentDescription("Back to Market").performScrollTo().performClick()
+        val marketList = hasTestTag("market-list")
+        val backButton = hasContentDescription("Back to Market") and hasClickAction()
+        val marketTab = hasText("Market") and hasClickAction()
+        // During Activity recreation, neither the restored screen nor its navigation may be available yet.
+        compose.waitUntil(30_000) {
+            compose.onAllNodes(marketList or backButton or marketTab).fetchSemanticsNodes().isNotEmpty()
+        }
+        if (compose.onAllNodes(marketList).fetchSemanticsNodes().isEmpty()) {
+            if (compose.onAllNodes(backButton).fetchSemanticsNodes().isNotEmpty()) {
+                compose.onNode(backButton).performScrollTo().performClick()
             } else {
-                compose.onNode(hasText("Market") and hasClickAction()).performClick()
+                compose.onNode(marketTab).performClick()
             }
         }
-        compose.waitUntil(30_000) { compose.onAllNodesWithTag("market-list").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(30_000) { compose.onAllNodes(marketList).fetchSemanticsNodes().isNotEmpty() }
     }
     protected fun backToMarket() {
         compose.onNodeWithContentDescription("Back to Market").performScrollTo().performClick()
         waitFor("Market")
     }
     protected fun chooseOrder(type: String) {
-        compose.onNodeWithText(if (type == "LIMIT") "Limit Order" else "Market Order")
-            .performScrollTo().performClick()
+        enabledControl(if (type == "LIMIT") "Limit Order" else "Market Order").performClick()
     }
     protected fun quantity(value: String) = field("Quantity (Shares)", value)
     protected fun limit(value: String) = field("Limit Price ($)", value)
     private fun field(label: String, value: String) {
-        compose.onNodeWithText(label).performScrollTo().performTextReplacement(value)
+        enabledControl(label).performTextReplacement(value)
         closeSoftKeyboard()
     }
-    protected fun submit(side: String, message: String) {
+
+    private fun enabledControl(label: String): SemanticsNodeInteraction {
+        compose.onNodeWithText(label).performScrollTo()
+        val matcher = hasText(label) and isEnabled()
+        compose.waitUntil(30_000) { compose.onAllNodes(matcher).fetchSemanticsNodes().isNotEmpty() }
+        return compose.onNode(matcher)
+    }
+    protected fun submitFilledOrder(side: String) = submit(side, "Order completed successfully.")
+
+    protected fun submitPendingOrder(side: String) = submit(side, "Limit order placed.")
+
+    private fun submit(side: String, message: String) {
         compose.waitUntil(30_000) { compose.onAllNodes(hasText(side) and isEnabled()).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText(side).performScrollTo().assertIsEnabled().performClick()
         waitFor(message, substring = true)
@@ -120,14 +136,14 @@ abstract class TradingE2ESupport {
     protected fun buyShares(count: Int): PortfolioSummaryResponse {
         chooseOrder("MARKET")
         quantity(count.toString())
-        submit("BUY", "Order completed successfully.")
+        submitFilledOrder("BUY")
         return snapshot().also { assertEquals(count.toDouble(), it.holdings.single().quantity, 0.0001) }
     }
     protected fun pending(side: String, count: Int): PendingOrderItem {
         chooseOrder("LIMIT")
         quantity(count.toString())
         limit(if (side == "BUY") "1" else "1000000")
-        submit(side, "LIMIT $side placed")
+        submitPendingOrder(side)
         return snapshot().pendingOrders.single().also {
             assertEquals(ticker, it.ticker)
             assertEquals(side, it.side)

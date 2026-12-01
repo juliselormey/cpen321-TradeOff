@@ -9,19 +9,23 @@ For complete local acceptance-test preparation, follow
 [Local E2E Setup](../documentation/Local_E2E_Setup.md).
 For regular application setup, follow the [root README](../README.md).
 
-After configuring `backend/.env` and preparing the database:
+After configuring `backend/.env` and preparing the database (see the root README),
+run these commands from `backend/`:
 
 ```powershell
 npm.cmd ci
-npx.cmd prisma generate
 npx.cmd prisma migrate deploy
-npm run dev
+npm.cmd run dev
 ```
 
 Run these from `backend`. MySQL/MariaDB must already be running. Migrations create
 tables in an existing database; they do not install/start the database server.
-The server defaults to HTTPS with configured certificate files. For local emulator
-testing only, `LOCAL_HTTP=true` enables loopback HTTP without certificates.
+`npm ci` generates the Prisma client through `postinstall`, so `DATABASE_URL`
+must already be saved in `.env` before installation. For the root README's local
+emulator setup, set `LOCAL_HTTP=true`, `PORT=3000`, and both frontend URLs to
+`http://10.0.2.2:3000/`. No certificates are needed for that mode. The server listens
+on all interfaces; use development HTTP only on a trusted local network. HTTPS
+deployments leave `LOCAL_HTTP` unset or false and supply trusted certificates.
 
 E2E setup is opt-in: `E2E_ENABLED=true` requires a disposable database named
 `tradeoff_e2e_<name>`. The authenticated reset endpoint deletes only the caller's

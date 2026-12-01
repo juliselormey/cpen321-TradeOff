@@ -9,6 +9,7 @@
 | 2026-11-18 | Section 2.4: Codacy type-warning investigation | Expand the investigation into per-pattern issues, locations, justifications, and follow-up actions while preserving earlier findings. |
 | 2026-11-29 | Section 2 updating, Section 3 writeup (2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3) | Updating Codacy Results, peer review transaction and feedback usage before app release |
 | 2026-11-30 | Section 2.4: certificate file-access justification | Record the deployment-only input boundary and primary sources while retaining configurable certificate paths and the visible Codacy finding. |
+| 2026-11-30 | Sections 2.1-2.4: analysis evidence status | Remove the invalid commit marker, broken image references, and unrelated sample issue; describe the verified evidence still required for submission. |
 
 ---
 
@@ -16,35 +17,32 @@
 
 ### 2.1. Commit Hash Where Codacy Ran
 
-`j`
+**Pending verification from Codacy's analysis of the final submission commit on main.**
+Record the full SHA shown by that analysis. The local HEAD or a passing GitHub
+unit-test job does not establish which commit Codacy analyzed.
 
-### 2.2. Unfixed Issues per Codacy Category 
-_(Placeholder for screenshots of Codacy's Category Breakdown table in Overview)_
+### 2.2. Unfixed Issues per Codacy Category
 
-![2.2-1](images/2.2-codacy-1.png)
-![2.2-2](images/2.2-codacy-2.png)
-![2.2-3](images/2.2-codacy-3.png)
-![2.2-4](images/2.2-codacy-4.png)
+**Pending final Codacy Overview evidence.** Capture the category breakdown from
+the same analysis as section 2.1, including its commit and date. Add the actual
+screenshot files under `documentation/images/`, or transcribe the verified table
+here. Current category counts have not been established by this document.
 
-### 2.3. Unfixed Issues per Codacy Code Pattern 
-_(Placeholder for screenshots of Codacy's Issues page)_
+### 2.3. Unfixed Issues per Codacy Code Pattern
 
-![2.3-1](images/2.3-codacy-1.png)
-![2.3-2](images/2.3-codacy-2.png)
+**Pending final Codacy Issues evidence.** Capture or transcribe the per-pattern
+breakdown for that same commit. Save and link the actual images when available;
+missing image references are not evidence, and no zero-issue result is assumed.
 
 ### 2.4. Justifications for Unfixed Issues
 
-- **Code Pattern: [Usage of Deprecated Modules](#)**
-
-  1. **Issue**
-
-     - **Location in Git:** [`src/services/chatService.js#L31`](#)
-     - **Justification:** ...
-
-  2. ...
-
-- ...
-
+The retained certificate-file-access finding is assessed below. The
+[TypeScript/Prisma investigation](Testing.md#51-typescript-any-and-prisma-decimal-warnings)
+records a possible type-information discrepancy, not a blanket justification for
+all `any` warnings. For every finding left in the final Codacy report, record its
+pattern, actual source location, evidence, and source-based justification tied to
+the analyzed commit. That per-issue inventory is still pending final analysis.
+Keep the prescribed analysis configuration and checks unchanged.
 
 #### Certificate file access: retained finding with source-based justification
 

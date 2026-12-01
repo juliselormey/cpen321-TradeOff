@@ -33,14 +33,14 @@ From `backend`, configure `DATABASE_URL` and the existing authentication environ
 variables (see `.env.example`), then run:
 
 ```sh
-npm ci --legacy-peer-deps
-npx prisma generate
+npm ci
 npx prisma migrate deploy
 npm run dev
 ```
 
-The legacy peer flag works around missing optional peer entries in this branch's
-existing lockfile with npm 11. The string-user-IDs migration first aligns the
+Use Node.js 22.x and npm 10.x with the committed lockfile. `npm ci` generates
+Prisma's client through `postinstall`, so configure `DATABASE_URL` before installation.
+The string-user-IDs migration first aligns the
 original integer columns with the current Prisma schema, preserving existing
 IDs and account/token links. The next migration creates the Friendship table.
 A unique canonical user-pair key prevents
@@ -54,10 +54,17 @@ The Android Friends screen uses these endpoints and authenticated WebSocket upda
 ```sh
 npm run typecheck
 npm run build
-npm test -- --runInBand
+npm test -- --runInBand tests/mock/friendMutationCoverage.test.ts tests/mock/friendsLeaderboardCoverage.test.ts
 ```
 
-`tests/mock/friendUsernames.test.ts` uses the real JWT middleware and a mocked database.
+`tests/mock/friendMutationCoverage.test.ts` and
+`tests/mock/friendsLeaderboardCoverage.test.ts` exercise the actual routes with
+controlled database behavior. Database-backed Friends coverage is in
+`tests/no-mock/friends.test.ts` and WebSocket coverage in
+`tests/no-mock/friendEvents.test.ts`. Before running those suites, follow
+[Testing](../documentation/Testing.md#213-explanation-on-how-to-run-the-tests)
+to select and migrate a disposable test database. The API suites create their
+own Express app; they do not need a separately running backend.
 To verify persistence against MySQL after migration, use two signed-in users:
 send a request, check both request lists, accept as the recipient, confirm each
 user sees the other in their friends list, remove the friendship, and resend.

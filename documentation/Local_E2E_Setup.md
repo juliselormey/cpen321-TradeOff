@@ -79,11 +79,10 @@ From the repository root:
 
 ```powershell
 cd backend
-npm.cmd ci
 if (-not (Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Edit `backend/.env` (merge with an existing file; do not discard other settings):
+Edit and save `backend/.env` **before running `npm ci`** (merge with an existing file; do not discard other settings). Installation generates the Prisma client and requires `DATABASE_URL` to be configured:
 
 ```dotenv
 PORT=3004
@@ -110,15 +109,16 @@ For a fresh terminal, `.env` is loaded automatically. If you previously set
 terminal, open a fresh terminal: existing environment variables override `.env`.
 Do not use `.env.buy-e2e` or `.env.e2e` for this workflow.
 
-While inside `backend`, generate the client and create tables from migrations:
+While inside `backend`, install dependencies and create tables from migrations. The installation hook generates the Prisma client automatically:
 
 ```powershell
-npx.cmd prisma generate
+npm.cmd ci
 npx.cmd prisma migrate deploy
 ```
 
-These commands require the database server to be running. They do not install
-MySQL or create the database itself. Do not force/reset an existing non-test database.
+Client generation needs a valid database URL but does not connect to MySQL.
+Migration deployment requires the database server to be running. These commands
+do not install MySQL or create the database itself. Do not force/reset an existing non-test database.
 For an existing database created with `prisma db push`, migration history may need
 baselining; use a new empty disposable database rather than applying destructive fixes.
 

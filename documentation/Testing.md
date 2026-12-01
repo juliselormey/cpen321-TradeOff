@@ -12,6 +12,8 @@
 | 2026-11-18 | Section 3: Non-functional testing | Replace template placeholders with NFR-1/2/3 tests, run instructions, measured results, evidence locations, and the stale-price production fix. |
 | 2026-11-27 | Section 2: Backend tests | Expand endpoint traceability, fix integration and failure tests, record coverage, and run all backend suites in CI. |
 | 2026-11-29 | everything | Updating to match current testing state and template structure in submission for M3 |
+| 2026-11-30 | Section 5: Codacy issue investigations | Record the Prisma/type-information investigation and certificate file-access assessment with primary sources, without changing course analysis settings. |
+| 2026-11-30 | Sections 2.1-2.4, 3.2, and 4: test setup and execution evidence | Correct configuration/install order, test database selection, live test paths, coverage commands, and frontend runners; mark unverified final evidence explicitly pending. |
 
 ---
 
@@ -32,9 +34,9 @@
 | **GET /api/auth/me/favorites** | [`favorites.test.ts`](../backend/tests/no-mock/favorites.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts), [`appErrors.test.ts`](../backend/tests/mock/appErrors.test.ts) | Database |
 | **PUT /api/auth/me/favorites/:ticker** | [`favorites.test.ts`](../backend/tests/no-mock/favorites.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database |
 | **DELETE /api/auth/me/favorites/:ticker** | [`favorites.test.ts`](../backend/tests/no-mock/favorites.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database |
-| **GET /api/market/stocks** | [`market.test.ts`](../backend/tests/no-mock/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
-| **GET /api/market/stocks/:symbol** | [`market.test.ts`](../backend/tests/no-mock/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
-| **GET /api/market/stocks/:symbol/history** | [`market.test.ts`](../backend/tests/no-mock/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
+| **GET /api/market/stocks** | [`market.test.ts`](../backend/tests/live/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
+| **GET /api/market/stocks/:symbol** | [`market.test.ts`](../backend/tests/live/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
+| **GET /api/market/stocks/:symbol/history** | [`market.test.ts`](../backend/tests/live/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
 | **GET /api/friends** | [`friends.test.ts`](../backend/tests/no-mock/friends.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database |
 | **GET /api/friends/requests** | [`friends.test.ts`](../backend/tests/no-mock/friends.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database |
 | **GET /api/friends/leaderboard** | [`friends.test.ts`](../backend/tests/no-mock/friends.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts), [`priceFailures.test.ts`](../backend/tests/mock/priceFailures.test.ts) | Database, market data |
@@ -55,57 +57,132 @@
 
 #### 2.1.2. Commit Hash Where Tests Run
 
-`[Insert final tested commit SHA here]`
+**Pending final full-suite verification on the submission version of `main`.**
+After committing the submission changes and completing the required suites on
+that version, record `git rev-parse HEAD` here. Do not treat the recent
+mock/unit-only checks as evidence that the database, live API, or Android E2E
+suites passed.
 
 #### 2.1.3. Explanation on How to Run the Tests
 
-1. **Clone the Repository**:
+Use Node.js 22.x, npm 10.x, and the Android prerequisites from the
+[root README](../README.md). The commands below use Windows PowerShell;
+use `npm`/`npx` instead of `npm.cmd`/`npx.cmd` on macOS/Linux.
 
-   ```bash
-   git clone https://github.com/juliselormey/cpen321-TradeOff.git
-   cd cpen321-TradeOff
-   ```
+**Use a fresh terminal for backend tests.** The shell database URL below takes
+precedence over `.env` and `.env.test`. Close that terminal after testing so a
+later application session does not accidentally use the test database.
 
-2. **Install Backend Dependencies**:
+##### A. Install dependencies after selecting the test configuration
 
-   ```bash
-   cd backend
-   npm ci
-   npx prisma generate
-   ```
+Clone the repository if needed, then work from `backend/`:
 
-3. **Configure the Test Environment**:
+```powershell
+git clone https://github.com/juliselormey/cpen321-TradeOff.git
+cd cpen321-TradeOff/backend
+if (-not (Test-Path .env.test)) { Copy-Item .env.test.example .env.test }
+```
 
-   - Configure the backend environment variables according to the README.
-   - Prepare a separate MySQL test database and apply the required Prisma migrations.
-   - Configure valid Alpaca credentials for the live Market tests.
-   - Do not use the production database for testing.
+Edit `.env.test` before installation. For database-backed tests, use the isolated
+user/database created in part B. For mock, unit, and NFR tests only, a syntactically
+valid placeholder URL is sufficient; no database server or real credentials are
+needed. Keep `.env.test` private and replace any real credential placeholders.
 
-4. **Run Tests With Mocks**:
+Set the same test database URL explicitly in this terminal before installation:
 
-   ```bash
-   npm run test:api:mock -- --runInBand
-   ```
+```powershell
+$env:DATABASE_URL = 'mysql://tradeoff_test:CHOOSE_LOCAL_PASSWORD@127.0.0.1:3306/tradeoff_test'
+npm.cmd ci
+npm.cmd run typecheck
+```
 
-   These tests use controlled dependencies and do not require a running MySQL database or live Alpaca credentials.
+Replace the password and port with your local test settings. `npm ci` generates
+the Prisma client through `postinstall`. Prisma's configuration reads
+`DATABASE_URL`, so it must be available before this command. Client generation
+and typechecking do not connect to MySQL.
 
-5. **Run Tests Without Mocks**:
+Jest loads `backend/.env.test` through `tests/setupEnv.ts`; Prisma commands load
+`.env` by default. The explicit shell URL above ensures **both use the selected
+test database**, even if `.env` points to the ordinary application database.
+Existing shell variables also override credentials in `.env.test`; use a fresh
+terminal to avoid stale settings.
 
-   ```bash
-   npm run test:api:nomock
-   ```
+##### B. Prepare a disposable database for database-backed tests
 
-   These tests require the configured MySQL test database. Live Market tests require valid Alpaca credentials and are reported as skipped when credentials are absent.
+Skip this part when running only mock/unit/NFR tests. For no-mock or combined
+suites, start MySQL/MariaDB and open an administrator SQL connection. For a new
+local database/user, run this SQL in that client:
 
-6. **Run Non-Functional Requirement Tests**:
+```sql
+CREATE DATABASE tradeoff_test CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+CREATE USER 'tradeoff_test'@'localhost' IDENTIFIED BY 'CHOOSE_LOCAL_PASSWORD';
+CREATE USER 'tradeoff_test'@'127.0.0.1' IDENTIFIED BY 'CHOOSE_LOCAL_PASSWORD';
+GRANT ALL PRIVILEGES ON tradeoff_test.* TO 'tradeoff_test'@'localhost';
+GRANT ALL PRIVILEGES ON tradeoff_test.* TO 'tradeoff_test'@'127.0.0.1';
+```
 
-   ```bash
-   npm run test:nfr
-   ```
+Use your chosen password in SQL, `.env.test`, and the shell URL. URL-encode reserved
+password characters in URLs. Reuse an existing disposable setup with matching
+credentials instead of dropping its database. Tests reset/delete records; never
+point them at a production or ordinary application database.
 
-   These tests do not require a running backend, MySQL database, Android emulator, or live API credentials.
+Back in the same test terminal, from `backend/`, verify that `DATABASE_URL` points
+to `tradeoff_test`, then apply migrations:
 
-On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and `npx`.
+```powershell
+npx.cmd prisma migrate deploy
+```
+
+This command needs the database server running. The test runners do not create
+or migrate the database for you. For an older database initialized with `db push`,
+use a new empty disposable database or verify/baseline its migration history
+before proceeding; do not reset non-test data.
+
+##### C. Run backend suites from backend/
+
+API tests instantiate the Express app internally with Supertest. A separately
+running `npm run dev` server is not required for these suites.
+
+| Suite | Command | Requirements | Coverage/report location |
+| --- | --- | --- | --- |
+| Mocked interfaces | `npm.cmd run test:api:mock -- --runInBand` | Installed dependencies; no running MySQL or live provider needed | `coverage/mock/` |
+| Unit tests | `npm.cmd test -- --runInBand tests/unit --coverageDirectory=coverage/unit` | Installed dependencies; no running MySQL or live provider needed | `coverage/unit/` |
+| Database-backed interfaces | `npm.cmd run test:api:nomock` | Migrated disposable MySQL database | `coverage/no-mock/` |
+| Combined mock + database-backed + unit | `npm.cmd run test:api:combined` | Migrated disposable MySQL database | `coverage/combined/` |
+| Live Market API | `npm.cmd run test:market:api:live -- --coverageDirectory=coverage/live-market` | Authorized Alpaca key/secret in `.env.test`; an available database configuration if the app initializes its client | `coverage/live-market/` |
+| Non-functional requirements | `npm.cmd run test:nfr` | Installed dependencies; controlled provider, no running backend/MySQL/emulator/live API needed | `reports/nfr/results.json`, `NFR-1.json`, `NFR-2.json` |
+
+Live Market tests are in `tests/live/market.test.ts`, **not** `tests/no-mock/`.
+The no-mock and combined commands do not select them. Missing Alpaca credentials
+cause the live suite to skip; a skip is not a passing live-provider verification.
+Live requests consume API quota, so run that suite deliberately.
+
+To generate one coverage report including live Market tests, after preparing the
+disposable database and authorized Alpaca credentials:
+
+```powershell
+npm.cmd test -- --runInBand tests/mock tests/no-mock tests/unit tests/live --coverageDirectory=coverage/all-including-live
+```
+
+Open the corresponding `coverage/<suite>/index.html` for the HTML report.
+Record statements, branches, functions, and lines. Explain uncovered cases rather
+than changing the prescribed analysis setup to conceal them.
+
+From the repository root, the course interface runner is
+`.\scripts\run-backend-interface-tests.ps1` (`.sh` on macOS/Linux). It runs the
+mock, no-mock, and combined interface groups with coverage; it needs the same
+prepared test environment and does not select the separate live suite. The NFR
+runner is `.\scripts\run-backend-nfr-tests.ps1` (`.sh` on macOS/Linux); use
+`npm.cmd run test:nfr` above when collecting the dedicated NFR configuration's
+JSON execution report.
+
+##### D. Collect final submission evidence
+
+Run the required suites on the final `main` revision and record its full commit
+SHA, execution date, commands, pass/fail/skip counts, and saved reports. Attach
+the mock/no-mock/combined coverage screenshots below. The historical results in
+this document are not a substitute for a final run. Database-backed, live-provider,
+and device E2E results must not be inferred from mock/unit success.
 
 ### 2.2. GitHub Actions Configuration Location
 
@@ -113,11 +190,11 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
 
 ### 2.3. Jest Coverage Report Screenshots With Mocks
 
-[Insert final Jest coverage screenshot with mocks enabled]
+**Pending final mock coverage screenshot.** Run the mocked-interface command in section 2.1.3, open `backend/coverage/mock/index.html`, and attach a screenshot showing the tested revision and coverage values.
 
 ### 2.4. Jest Coverage Report Screenshots Without Mocks
 
-[Insert final Jest coverage screenshot without mocks]
+**Pending final no-mock coverage screenshot.** Run the database-backed command in section 2.1.3, open `backend/coverage/no-mock/index.html`, and attach its coverage screenshot. Also retain the combined report from `backend/coverage/combined/index.html`.
 
 ---
 
@@ -152,7 +229,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Detailed timing evidence: `backend/reports/nfr/NFR-1.json`.
 
     ```
-    [Insert final NFR-1 test execution logs]
+    Pending final NFR-1 execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Concurrent-Load Efficiency (NFR-2)**
@@ -174,7 +251,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Detailed timing evidence: `backend/reports/nfr/NFR-2.json`.
 
     ```
-    [Insert final NFR-2 test execution logs]
+    Pending final NFR-2 execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **External-Service Reliability (NFR-3)**
@@ -190,7 +267,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Detailed execution evidence: `backend/reports/nfr/results.json`.
 
     ```
-    [Insert final NFR-3 test execution logs]
+    Pending final NFR-3 execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 ---
@@ -200,6 +277,35 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
 ### 4.1. Location in Git of Front-end Test Suite:
 
 [`frontend/app/src/androidTest/java/com/example/cpen321application/e2e/`](../frontend/app/src/androidTest/java/com/example/cpen321application/e2e/)
+
+### Commands for E2E suites
+
+Frontend JVM unit tests run from `frontend/` with
+`.\gradlew.bat testDebugUnitTest`; they do not replace Android device E2E tests.
+
+For instrumented E2E, complete [Local E2E Setup](Local_E2E_Setup.md) first. It
+uses a separate `tradeoff_e2e_<name>` database, a normal backend running with
+`LOCAL_HTTP=true`/`E2E_ENABLED=true`, matching frontend HTTP URLs, real Google
+sign-in, authorized Alpaca access, and a connected Pixel 9/API 36 Google Play
+emulator. Sign in and return to Market before starting the runner. Do not run
+resetting backend interface tests against the same database at the same time.
+
+Keep the backend running in its own terminal. From the repository root:
+
+```powershell
+.\scripts\run-market-e2e-tests.ps1
+.\scripts\run-trading-e2e-tests.ps1
+.\scripts\run-portfolio-e2e-tests.ps1
+.\scripts\run-frontend-e2e-tests.ps1
+```
+
+The first three are feature-specific alternatives. The final command runs all
+12 use cases, including the two Social cases; there is no need to run all four
+commands to get one complete run. Individual case commands and `.sh` equivalents
+are listed in the linked local guide. These runners build/run instrumented tests.
+They save timestamped reports under
+`frontend/app/build/reports/e2e-<feature>/<timestamp>/`. Keep the final run's
+reports and attach execution evidence for each required use case below.
 
 ### 4.2. Tests
 
@@ -220,7 +326,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification on Pixel 9 API 36: one test passed, no failures. All 100 stock cards were visited and account immutability checks passed.
 
     ```
-    [Insert final Browse Stocks test execution logs]
+    Pending final Browse Stocks execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: Search Stocks**
@@ -242,7 +348,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: passed on Pixel 9 API 36 against the normal local backend.
 
     ```
-    [Insert final Search Stocks test execution logs]
+    Pending final Search Stocks execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: View Stock Details**
@@ -264,7 +370,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: passed on Pixel 9 API 36 against the normal local backend.
 
     ```
-    [Insert final View Stock Details test execution logs]
+    Pending final View Stock Details execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: Manage Favorite Stocks**
@@ -287,7 +393,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: passed.
 
     ```
-    [Insert final Manage Favorite Stocks test execution logs]
+    Pending final Manage Favorite Stocks execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: Place Market Buy**
@@ -311,7 +417,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: passed on Pixel 9 API 36 using the actual backend, database, and live Alpaca data.
 
     ```
-    [Insert final Place Market Buy test execution logs]
+    Pending final Place Market Buy execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: Place Limit Order**
@@ -334,7 +440,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: passed.
 
     ```
-    [Insert final Place Limit Order test execution logs]
+    Pending final Place Limit Order execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: Cancel Pending Orders**
@@ -356,7 +462,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: passed against the normal local backend, including both BUY and SELL cancellation scenarios.
 
     ```
-    [Insert final Cancel Pending Orders test execution logs]
+    Pending final Cancel Pending Orders execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: Sell Shares**
@@ -381,7 +487,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: passed against the normal local backend using actual market prices.
 
     ```
-    [Insert final Sell Shares test execution logs]
+    Pending final Sell Shares execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: View Portfolio**
@@ -403,7 +509,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: passed.
 
     ```
-    [Insert final View Portfolio test execution logs]
+    Pending final View Portfolio execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: View Transaction History**
@@ -425,7 +531,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: passed individually and as part of the two-case Portfolio runner.
 
     ```
-    [Insert final View Transaction History test execution logs]
+    Pending final View Transaction History execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: Send Friend Request**
@@ -447,7 +553,7 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: one test passed with no failures, covering the listed scenarios.
 
     ```
-    [Insert final Send Friend Request test execution logs]
+    Pending final Send Friend Request execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
 
 - **Use Case: View Leaderboard**
@@ -468,5 +574,79 @@ On Windows PowerShell, `npm.cmd` and `npx.cmd` may be used instead of `npm` and 
     Previous verification: one test passed with no failures against the normal local backend and real database.
 
     ```
-    [Insert final View Leaderboard test execution logs]
+    Pending final View Leaderboard execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
     ```
+
+
+---
+
+## 5. Codacy Issue Investigations
+
+### 5.1. TypeScript `any` and Prisma Decimal warnings
+
+Codacy reports type-safety warnings involving Prisma Decimal types and inferred
+`any` values across the backend, including unsafe member access, unsafe returns,
+and union types containing `any`.
+
+The investigation confirmed the following project facts:
+
+- The project uses Prisma 7's `prisma-client` generator with a custom generated
+  output directory, configured in
+  [`schema.prisma`](../backend/src/prisma/schema.prisma).
+- `Prisma.Decimal` is imported directly from the generated Prisma Client.
+- The project's TypeScript compiler recognizes `Prisma.Decimal` without
+  reporting type errors in the checked project.
+- [GitHub Actions](../.github/workflows/backend.yml) runs `npx prisma generate`
+  before TypeScript typechecking.
+
+The [typescript-eslint typed-linting documentation](https://typescript-eslint.io/troubleshooting/typed-linting/)
+explains that type-aware rules rely on TypeScript's type information and the
+selected TypeScript project. It also describes erroneous `no-unsafe-*` reports
+on `any` or error-typed values when type information is stale. Differences in
+project configuration or unavailable imported declarations therefore need
+investigation before interpreting these findings as application defects.
+
+These observations suggest a **potential discrepancy** between Codacy's
+analysis environment and the normal TypeScript compilation environment. They
+do not establish that every reported issue is a false positive.
+
+**Resolution status:** Verify which TypeScript project Codacy analyzes and
+whether its environment can resolve the generated Prisma Client and dependency
+types. Application-level casts, duplicate type declarations, or generated-file
+commits are not justified solely by unresolved analysis warnings. Genuine type
+errors must still be fixed when reproduced. Keep the course-provided lint files,
+Codacy settings, checks, and file scope unchanged; unresolved findings require
+individual evidence and justification in
+[`Code_Review.md`](Code_Review.md#24-justifications-for-unfixed-issues).
+
+### 5.2. Non-literal certificate path passed to `fs.readFileSync`
+
+In [`backend/src/index.ts`](../backend/src/index.ts), `getCertBuffer` passes the
+variable `resolved` to `fs.readFileSync`. The security rule flags non-literal
+filenames as potential file-access hotspots; it does not establish that an
+attacker controls the filename in a particular application.
+
+If an attacker controls a path, sequences such as `../` or an absolute pathname
+may allow access outside the intended directory, including configuration files
+or credentials. This is the path-traversal risk described by CWE-22 and OWASP.
+`path.resolve()` normalizes the path; it is not an allowlist or a guarantee that
+traversal is prevented.
+
+**Assessment of this code:** The TLS certificate paths originate from deployment
+configuration (`SSL_KEY_PATH` and `SSL_CERT_PATH`) or the default paths in
+[`backend/src/config/env.ts`](../backend/src/config/env.ts), not HTTP request
+input. They are read during server startup to configure HTTPS. This assessment
+assumes that only trusted operators can modify the deployment environment and
+certificate files. It does not apply if an attacker can control those inputs.
+
+**Resolution status:** Configurable certificate paths are retained. The finding
+remains visible and enabled, without suppression comments. The source-based
+justification in `Code_Review.md` is subject to course-staff review; it is not a
+claim that Codacy cleared the issue.
+
+Sources:
+
+- [MITRE CWE-22: Improper Limitation of a Pathname to a Restricted Directory](https://cwe.mitre.org/data/definitions/22.html).
+- [OWASP: Path Traversal](https://owasp.org/www-community/attacks/Path_Traversal).
+- [ESLint security plugin: detect-non-literal-fs-filename rule](https://github.com/eslint-community/eslint-plugin-security/blob/main/docs/rules/detect-non-literal-fs-filename.md).
+- [ESLint security plugin maintainers' explanation of human triage and false positives](https://github.com/eslint-community/eslint-plugin-security#readme).

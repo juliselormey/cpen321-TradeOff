@@ -2,7 +2,8 @@
 
 For local acceptance-test setup with the ordinary backend, see
 [Local E2E Setup](../documentation/Local_E2E_Setup.md). The Compose rollout below
-is separate from local testing and is not required to run the five E2E features.
+is separate from local testing. The selected E2E features are Market, Trading,
+and Portfolio (10 cases), with two additional Social cases in the all-tests runner.
 
 The Android app has a Settings tab with Google sign-in/sign-out, a persistent
 device-local light/dark preference, and account display-name/username editing.
@@ -18,7 +19,14 @@ Upload the updated backend source, Prisma schema, migrations, and Dockerfile to
 the deployed project before running commands. Merely restarting the old image
 will not add the profile endpoint.
 
-For the existing MySQL-based server Compose deployment, from its project folder:
+The following is a rollout outline for a separately maintained, verified
+MySQL-based Compose deployment. The repository's current Docker/Compose path is
+not ready for this rollout: Compose still provisions MongoDB, and the Dockerfile
+runs `npm ci` before copying the Prisma configuration/schema needed by its
+`postinstall` hook. Correct and verify that deployment path separately before
+using these commands; the [root README](../README.md) describes manual local setup.
+
+For a verified deployment, from its project folder:
 
     sudo docker compose build backend
     sudo docker compose run --rm backend npx prisma migrate deploy
@@ -28,13 +36,13 @@ The migration adds one nullable username column and a unique index; existing
 users remain valid. Run migration before starting the new backend image. Do not
 use the repository's old MongoDB sample Compose file for this MySQL deployment.
 
-The image build generates Prisma's client from the new schema. Database URL and
+A corrected image build must generate Prisma's client from the new schema. Database URL and
 Google client ID remain supplied by the server's Compose configuration.
 
 ## API
 
-- GET /api/auth/me: authenticated profile (id, email, displayName, username).
-- PATCH /api/auth/me: authenticated update with displayName and username only.
+- GET /api/auth/me: `{ user: { id, email, displayName, username } }`.
+- PATCH /api/auth/me: both `displayName` and `username` are required; returns `{ user }`. Other fields are rejected.
 - 400 for invalid input, 401 for missing/expired session, 403 for a banned account,
   409 for a username collision.
 - Existing POST /api/auth/me remains supported.
@@ -55,7 +63,8 @@ local token and Credential Manager state; appearance stays saved on the device.
 
 ## Local quality checks
 
-From the backend folder, run npm ci, npm run lint, npm run typecheck, and npm run build.
+After configuring `.env` (including `DATABASE_URL`), run `npm ci`, `npm run lint`,
+`npm run typecheck`, and `npm run build` from the backend folder.
 The lint command uses the root .eslintrc.json, resolves plugins installed in the
 backend, and checks source, tests, and the lint runner. Generated Prisma code is
 excluded. The compiled lint runner is generated under ignored .lint-tools/.

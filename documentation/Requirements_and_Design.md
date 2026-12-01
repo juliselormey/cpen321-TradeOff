@@ -10,6 +10,7 @@
 | 2026-11-25 | Sections 3.1, 3.2, 3.4 and 4: Market Favorites | Document the implemented per-user Favorites use case, current Market detail diagram and authenticated persistence interfaces; retain the five formal specifications. |
 | 2026-11-18 | Section 4.7: NFR design | Align the implemented concurrent workload, freshness enforcement, and testing-document reference. |
 | 2026-11-29      | Catchup with repository (2.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7) | Rewriting sections for submission to M3 |
+| 2026-11-30 | Sections 3.4 and 4.1: implemented interfaces | Align status values, response fields, profile input, social error handling, valuation calls, and use-case references with the current backend. |
 
 ---
 
@@ -55,7 +56,7 @@ Users can practice virtual stock trading using virtual funds, and in real-time s
 8. **[market] Manage Favorite Stocks** - An authenticated Trader adds or removes stocks using the star on a Market card, so it's viewable in the Favorites tab.
 9. **[trading] Place Market Buy** - Select a stock and a number of shares, and buy at the current market price using virtual funds. TradeOff updates the user’s cash and shares and records the trade.
 10. **[trading] Place Limit Order** - Select a stock, a number of shares, and a limit price. If the limit allows an immediate fill, TradeOff completes the purchase; otherwise TradeOff creates a pending order and reserves the required cash.
-11. **[trading] Cancel Pending Orders** - Cancel a pending limit order. TradeOff removes the order and releases any cash reserved for it.
+11. **[trading] Cancel Pending Orders** - Cancel a pending limit order. TradeOff retains it with status `CANCELLED` and releases its cash or share reservation.
 12. **[trading] Sell Shares** -  Select an owned stock and a number of shares up to the amount available, and sell at the market price or a limit price. TradeOff updates the user’s cash and shares and records the trade.
 13. **[portfolio] View Portfolio** - View cash balance, stock holdings, total value, asset allocation, profit and loss, and pending orders on the Portfolio page.
 14. **[portfolio] View Transaction History** - View the list of the user’s completed trades.
@@ -234,7 +235,7 @@ Users can practice virtual stock trading using virtual funds, and in real-time s
 
 ### **4.1. Main Components**
 
-All error responses are JSON of the form { "error": string }. Market data responses distinguish between fresh, stale, and unavailable data using a per-stock status:
+API failures generally include an `error` string; Market unsupported-symbol responses also include `code: "UNKNOWN_SYMBOL"`. Successful 204 responses have no body. Protected endpoints enforce common 401 (missing/invalid/expired session) and 403 (banned account) checks. Market data responses distinguish between fresh, stale, and unavailable data using a per-stock status:
 - **ok**: A successfully retrieved quote is within its 4-second cache lifetime.
 - **stale**: A previously retrieved quote exists, but its cache lifetime has expired and the latest refresh attempt failed. The last-known quote may be displayed, but must not be used for trading or portfolio valuation.
 - **unavailable**: No successful quote is available for the stock.
@@ -247,14 +248,14 @@ Individual stock-detail requests return the stock's available data and status wh
    - **Interfaces**:
       1. `POST /api/auth/google (idToken) → AuthResponse`
          - **Purpose**: Verifies the Google ID token, finds or creates the linked account (UC-01, UC-02), and issues a TradeOff JWT. Errors: 400 missing token, 401 invalid token. Sign-out (UC-03) has no endpoint: the app discards its token.
-         - `AuthResponse { token: string, user: UserProfile }`, `UserProfile { id: string, name: string, username: string }`
-      2. `GET /api/auth/me (JWT) → UserProfile`
-         - **Purpose**: Returns the signed-in user's profile. Error: 401.
-      3. `PATCH /api/auth/me (JWT, { name?, username? }) → UserProfile`
-         - **Purpose**: Updates the profile (UC-04). Errors: 400 invalid value, 409 username taken.
-      4. `DELETE /api/auth/me (JWT) → { deleted: true }`
+         - `AuthResponse { accessToken: string }`. Retrieve the profile separately; `UserProfile { id: string, email: string, displayName: string | null, username: string | null }`. Login also returns 403 for a banned account.
+      2. `GET /api/auth/me (JWT) → { user: UserProfile }`
+         - **Purpose**: Returns the signed-in user's profile. Error: 401. The legacy `POST /api/auth/me` remains supported and returns `{ user, account }`; it is not the profile-edit operation.
+      3. `PATCH /api/auth/me (JWT, { displayName, username }) → { user: UserProfile }`
+         - **Purpose**: Updates the profile (UC-04). Both fields are required: a trimmed display name of 1-60 characters and a username of 3-24 letters, digits, or underscores, stored lowercase. Extra fields are rejected. Errors: 400 invalid input, 409 username taken.
+      4. `DELETE /api/auth/me (JWT) → 204`
          - **Purpose**: Deletes the account and all of its data.
-      5. `verifyIdToken(idToken) → GoogleIdentity` (User Service → Google Authentication Service)
+      5. `verifyGoogleToken(idToken) → Promise<GoogleIdentity>` (User Service → Google Authentication Service)
          - **Purpose**: Validates a Google ID token and returns the verified identity.
       6. `GET /api/auth/me/favorites (JWT) → { tickers: string[] }`
          - **Purpose**: Returns only the authenticated user's saved tickers, alphabetically sorted. The response is not shared through the public market cache. Errors: 401 missing/invalid/expired session, 403 banned account.
@@ -269,16 +270,16 @@ Individual stock-detail requests return the stock's available data and status wh
     - **Interfaces**:
         1. `GET /api/market/stocks → StockList`
             - **Purpose**: Lists the 100 supported stocks (UC-05, UC-06). Returns the list even when individual stock data is stale or unavailable; each stock reports its own `status`. This endpoint does not return 503 solely because one or more quotes are unavailable.
-            - `StockList { stocks: [{ ticker: string, companyName: string, currentPrice: number | null, change: number | null, percentageChange: number | null, quoteAsOf: string | null, source: string | null, feed: string | null, status: 'ok' | 'stale' | 'unavailable', quoteAgeSeconds: number | null, historySource: string | null, history: { symbol: string, status: 'ok' | 'stale' | 'unavailable', points: [{ timestamp: string, price: number }] } }] }`
+            - `StockList { liveSymbols: string[], refreshIntervalMs: number, stocks: StockDetails[] }`. Quote prices and dollar changes are decimal **strings** or null; chart point prices and percentage changes are numbers. StockDetails also includes `currency`, `isFavorite`, `fetchedAt`, `performancePoints`, `retryAt`, and `error`. Public market responses do not load a caller's saved Favorites; those come from the authenticated Favorites API.
         2. `GET /api/market/stocks/:ticker → StockDetails`
             - **Purpose**: Returns one stock's latest quote and its data status (UC-07). Errors: 404 unsupported ticker, 503 no quote available. Stale quotes are returned with HTTP 200 and `status: 'stale'`.
             - `StockDetails { ticker, companyName, currentPrice, change, percentageChange, quoteAsOf, source, feed, status: 'ok' | 'stale' | 'unavailable', quoteAgeSeconds, historySource, history: { symbol, status: 'ok' | 'stale' | 'unavailable', points: [{ timestamp, price }] } }`
         3. `GET /api/market/stocks/:ticker/history → PriceHistory`
             - **Purpose**: Returns price history for the chart (UC-07), with its own status. Errors: 404 unsupported ticker, 503 history retrieval failed and no history points are available. Previously retrieved history remains available during provider outages.
             - `PriceHistory { symbol: string, status: 'ok' | 'stale' | 'unavailable', points: [{ timestamp: string, price: number }] }`
-        4. `getQuote(ticker) → Quote { ticker, currentPrice, quoteAsOf }` (Trading Service → Market Service)
+        4. `marketService.getStock(ticker) → Promise<MarketStock>` (Trading Service → Market Service)
             - **Purpose**: Supplies a fresh current price for validating and executing orders and valuing portfolios. Throws when a fresh quote is unavailable; a quote with `status: 'stale'` or `status: 'unavailable'` is not accepted for trading or portfolio valuation.
-        5. `fetchStockQuotes(tickers) → StockQuotes` and `fetchPriceHistory(ticker) → PriceHistory` (Market Service → Alpaca Market Data API)
+        5. `QuoteProvider.fetchQuotes(tickers)` and `QuoteProvider.fetchHistories(tickers)` (batch), with `fetchQuote(ticker)` and `fetchHistory(ticker)` single-symbol fallbacks (Market Service → Alpaca Market Data API)
             - **Purpose**: Retrieve current quotes and historical prices from Alpaca.
         6. `WS /api/market/events → market.snapshot`
             - **Purpose**: Publishes market-data snapshots to connected clients. Clients receive an immediate snapshot upon connection or reconnection. No personal account or Favorites data is included.
@@ -288,25 +289,25 @@ Individual stock-detail requests return the stock's available data and status wh
    - **Rationale**: Orders and the portfolio read and write the same tables and must use one valuation rule. Computing the total value in this component, not on the phone, keeps the portfolio and the leaderboard consistent.
    - **Interfaces**:
       1. `POST /api/trades/execute/market (JWT, { ticker, side, quantity }) → TradeResult`
-         - **Purpose**: Executes a market buy or sell at the server's current price (UC-09, UC-11). Any price sent by the client is ignored. Errors: 400 invalid quantity, insufficient cash or shares; 404 unsupported ticker; 503 price unavailable.
-         - `TradeResult { orderId: string, status: 'filled' | 'pending', ticker, side, quantity, price: number, cashBalance: number }`
+         - **Purpose**: Executes a market buy or sell at the server's current price (UC-09, UC-12). Execution uses the server quote. Market orders reject a non-null `limitPrice`; a client quote cannot determine the fill price. Errors: 400 invalid input, unsupported ticker, insufficient cash or shares; 503 price unavailable or exhausted transaction retries.
+         - `TradeResult { success: true, orderId: string, status: 'FILLED' | 'PENDING', executedPrice: number | null, cashBalance: number, ownedQuantity: number, availableQuantity: number, message: string }`
       2. `POST /api/trades/execute/limit (JWT, { ticker, side, quantity, limitPrice }) → TradeResult`
-         - **Purpose**: Places a limit order (UC-10, UC-11). It fills immediately if the limit allows, otherwise it becomes pending with cash reserved for buy orders or shares reserved for sell orders. Errors as above, plus 400 invalid limit price.
+         - **Purpose**: Places a limit order (UC-10, UC-12). It fills immediately if the limit allows, otherwise it becomes pending with cash reserved for buy orders or shares reserved for sell orders. Errors as above, plus 400 invalid limit price.
       3. `POST /api/trades/orders/:id/cancel (JWT) → CancelResult`
-         - **Purpose**: Cancels a pending order and releases its reserved cash or shares, depending on the order side (UC-12). Errors: 404 not found or not the caller's, 409 order is no longer pending.
-         - `CancelResult { orderId: string, status: 'cancelled', releasedCash: number }`
+         - **Purpose**: Cancels a pending order and releases its reserved cash or shares, depending on the order side (UC-11). Errors: 400 malformed order ID, 404 not found or not the caller's, 409 order is no longer pending.
+         - `CancelResult { success: true, message: string, orderId: string, status: 'CANCELLED', releasedCash: number }`
       4. `GET /api/trades/position/:ticker (JWT) → PositionDetails`
          - **Purpose**: Returns the user's available cash and shares of one stock.
-         - `PositionDetails { ticker: string, quantity: number, availableCash: number }`
+         - `PositionDetails { cashBalance: number, ownedQuantity: number, averageCost: number, availableQuantity: number }`
       5. `GET /api/trades/orders/pending (JWT) → PendingOrders`
          - **Purpose**: Lists the user's pending orders.
-         - `PendingOrders { orders: [{ id, ticker, side, quantity, limitPrice, reservedCash, createdAt }] }`
+         - `PendingOrders { orders: [{ id, ticker, side, type, status, quantity, limitPrice, reservedCash, createdAt }] }`, with uppercase side/type/status values and ISO timestamp strings.
       6. `GET /api/portfolio (JWT) → PortfolioSummary`
          - **Purpose**: Returns the data for the Portfolio page and transaction history (UC-13, UC-14). Error: 503.
-         - `PortfolioSummary { cash, reservedCash, totalValue, profitLoss, holdings: [{ ticker, quantity, avgCost, price, value, profitLoss }], allocation: [{ label, percent }], pendingOrders: [...], trades: [{ id, ticker, side, quantity, price, executedAt }] }`
-      7. `computePortfolioValue(userId) → { totalValue, returnPercent }` (Social Service → Trading Service)
+         - `PortfolioSummary { cashBalance, startingBalance, reservedCash, totalValue, profitLoss, returnPercent, holdings: [{ ticker, quantity, averageCost, price, value, profitLoss, returnPercent }], allocation: [{ label, percent, value }], pendingOrders: [{ id, ticker, side, type, status, quantity, limitPrice, createdAt }], recentTrades: [{ id, ticker, type, quantity, pricePerShare, totalAmount, createdAt }] }`. Monetary amounts are numbers in this response; timestamps are ISO strings. Return percentages can be null when no valid denominator exists.
+      7. `valuePortfolio(input, prices) → Valuation` (Portfolio and Social routes → shared `market/valuation.ts`)
          - **Purpose**: The single valuation rule (cash + holdings at current prices + reserved cash), shared by the portfolio and the leaderboard.
-      8. `executeTradeTransaction(userId, order) → TradeResult` (Trading Service → MySQL)
+      8. `placeOrder(userId, type, body) → Promise<TradeResult data>` and `runSerializable(work)` (`trading/service.ts` → MySQL transaction)
          - **Purpose**: Atomically updates cash, holdings, orders and trade history.
       9. `notifyUser(userId, title, body) → Promise<void>` (Trading Service → Firebase Cloud Messaging, through the shared notification helper)
          - **Purpose**: Sends a push notification to the Trader's registered devices when a pending limit order is filled.
@@ -316,22 +317,22 @@ Individual stock-detail requests return the stock's available data and status wh
    - **Interfaces**:
       1. `GET /api/friends (JWT) → FriendList`
          - **Purpose**: Lists accepted friends.
-         - `FriendList { friends: [{ friendshipId: string, userId: string, name: string, username: string }] }`
+         - `FriendList { friends: [{ friendshipId: string, user: PublicProfile }] }`, where `PublicProfile { id: string, username: string | null, displayName: string | null, avatarUrl: string | null }`.
       2. `GET /api/friends/requests (JWT) → FriendRequestList`
          - **Purpose**: Lists pending requests.
-         - `FriendRequestList { incoming: [FriendRequest], outgoing: [FriendRequest] }`, `FriendRequest { id, senderId, receiverId, status: 'pending' }`
-      3. `POST /api/friends/requests (JWT, { username }) → FriendRequest`
+         - `FriendRequestList { incoming: FriendRequest[], outgoing: FriendRequest[] }`, where `FriendRequest { id, senderId, recipientId, pairKey, status: 'PENDING', createdAt, sender: PublicProfile, recipient: PublicProfile }`.
+      3. `POST /api/friends/requests (JWT, { username }) → 201 { request: FriendRequest }`
          - **Purpose**: Sends a friend request (UC-15). Errors: 400 invalid or own username, 404 user not found, 409 request or friendship already exists.
-      4. `POST /api/friends/requests/:id/accept (JWT) → Result`
-         - **Purpose**: Accepts an incoming request (UC-16). Errors: 403 caller is not the receiver, 404, 409 already accepted.
-      5. `DELETE /api/friends/requests/:id (JWT) → Result`
-         - **Purpose**: Declines an incoming request (UC-17) when the receiver calls it, and cancels an outgoing request (UC-18) when the sender calls it. Errors: 404, 409 already accepted.
-      6. `DELETE /api/friends/:id (JWT) → Result`
+      4. `POST /api/friends/requests/:id/accept (JWT) → 204`
+         - **Purpose**: Accepts an incoming request (UC-16). Returns 404 when no pending request belonging to this recipient can be updated, including wrong caller, missing request, or already accepted request. Common authentication errors still apply.
+      5. `DELETE /api/friends/requests/:id (JWT) → 204`
+         - **Purpose**: Declines an incoming request (UC-17) when the receiver calls it, and cancels an outgoing request (UC-18) when the sender calls it. Returns 404 for a missing, unauthorized, or non-pending relationship.
+      6. `DELETE /api/friends/:id (JWT) → 204`
          - **Purpose**: Removes a friendship for both users (UC-19). Error: 404.
-      7. `GET /api/friends/leaderboard?sortBy=value|return (JWT) → Leaderboard`
-         - **Purpose**: Ranks the caller and their accepted friends (UC-20), by total value by default. Error: 503.
-         - `Leaderboard { sortedBy: 'value' | 'return', entries: [{ rank, userId, name, totalValue, returnPercent }] }`
-      8. `readOrUpdateFriendships(userId, operation) → SocialResult` (Social Service → MySQL)
+      7. `GET /api/friends/leaderboard (JWT) → Leaderboard`
+         - **Purpose**: Returns the non-banned caller and accepted friends (UC-20), sorted by total value by default. Android reorders the received entries when the user selects Return %. There is no implemented server-side `sortBy` contract. An unavailable valuation is null and sorted after available totals rather than causing the whole leaderboard to return 503.
+         - `Leaderboard { entries: [{ user: PublicProfile, isYou: boolean, cashBalance: string | null, totalPortfolioValue: string | null, returnPercent: number | null }] }`. Rank and display name are derived by the frontend; the server does not return `rank` or `sortedBy`.
+      8. `db.friendship.findMany/create/updateMany/deleteMany` (Social Service → MySQL), with conditional writes scoped to caller and relationship state
          - **Purpose**: Reads or updates friendship and friend-request records.
       9. `WS /api/friends/events (JWT) → { type: 'friends.ready' | 'friends.changed' }`
          - **Purpose**: Notifies authenticated clients of friendship changes so they can refresh their friends and pending requests.
@@ -339,7 +340,7 @@ Individual stock-detail requests return the stock's available data and status wh
           - **Purpose**: Registers a device for push notifications. Errors: 400 invalid installation ID, 409 installation belongs to another user.
       11. `DELETE /api/notif/device (JWT, { installationId: string }) → 204`
           - **Purpose**: Unregisters the user's device from push notifications.
-      12. `sendNotification(installationId, title, body, userId) → string` (Social Service → Firebase Cloud Messaging)
+      12. `sendNotification(installationId, title, body, userId) → Promise<string>` (Social Service → Firebase Cloud Messaging)
           - **Purpose**: Delivers friend-request and acceptance notifications to registered devices.
 
 ### **4.2. The Database**

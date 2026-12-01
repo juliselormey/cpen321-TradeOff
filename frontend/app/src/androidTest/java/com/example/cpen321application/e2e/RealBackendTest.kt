@@ -30,7 +30,7 @@ abstract class RealBackendTest {
         control("reset", "{}")
         ready = true
         compose.activityRule.scenario.recreate()
-        waitText("Alpaca IEX connected · 100 stocks")
+        compose.waitForStockCatalog()
     }
 
     @After fun restoreAccount() { if (ready) control("reset", "{}") }
@@ -62,7 +62,7 @@ abstract class RealBackendTest {
         compose.onNodeWithText("Quantity (Shares)").performScrollTo().performTextReplacement("1")
         closeSoftKeyboard()
         compose.onNodeWithText(side).performScrollTo().performClick()
-        waitText("MARKET $side filled", substring = true)
+        waitText("Order completed successfully.")
     }
     protected fun money(value: Double): String = java.text.NumberFormat.getCurrencyInstance(Locale.US).format(value)
 }

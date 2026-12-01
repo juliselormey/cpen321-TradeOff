@@ -82,16 +82,17 @@ class PortfolioFlowTest : RealBackendTest() {
     }
 
     @Test fun portfolioFailureShowsErrorRetainsBalanceAndRecovers() {
+        val loadError = "Could not load your portfolio. Please tap Retry."
         seedHolding()
         openPortfolio()
         val cash = snapshot().cashBalance
         fault("portfolio")
         pollingTick()
-        waitText("Failed to load portfolio")
+        waitText(loadError)
         compose.onNodeWithTag("portfolio-cash").assertTextEquals(money(cash))
         fault("")
         pollingTick()
-        compose.waitUntil(25_000) { compose.onAllNodesWithText("Failed to load portfolio").fetchSemanticsNodes().isEmpty() }
+        compose.waitUntil(25_000) { compose.onAllNodesWithText(loadError).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithTag("portfolio-cash").assertTextEquals(money(cash))
     }
 

@@ -2,6 +2,7 @@ package com.example.cpen321application.e2e
 
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.ComposeContentTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.test.espresso.Espresso.closeSoftKeyboard
 import com.example.cpen321application.ApiClient
@@ -15,6 +16,12 @@ import org.junit.After
 import org.junit.Assert.*
 import org.junit.Before
 import org.junit.Rule
+
+internal fun ComposeContentTestRule.waitForStockCatalog() {
+    val catalog = hasTestTag("market-list") and
+        SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, "100 matching stocks")
+    waitUntil(30_000) { onAllNodes(catalog).fetchSemanticsNodes().isNotEmpty() }
+}
 
 /** Real app/server/Alpaca. Reads account evidence; never resets trading data or injects faults. */
 abstract class MarketE2ESupport {
@@ -58,9 +65,7 @@ abstract class MarketE2ESupport {
         waitFor("Market")
         compose.waitUntil(30_000) { compose.onAllNodesWithTag("market-list").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Stocks").performClick()
-        compose.waitUntil(30_000) {
-            compose.onAllNodesWithText("/100 quotes available", substring = true).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.waitForStockCatalog()
     }
 
     protected fun search(query: String) {

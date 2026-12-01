@@ -61,7 +61,7 @@ class PlaceLimitOrderE2ETest : TradingE2ESupport() {
         assertTrue(beforeFill.pendingOrders.isEmpty())
         val limitPrice = String.format(Locale.US, "%.4f", quote() * 2)
         chooseOrder("LIMIT"); quantity("1"); limit(limitPrice)
-        submit("BUY", "LIMIT BUY filled")
+        submitFilledOrder("BUY")
         val filled = snapshot()
         val trade = assertFilled(beforeFill, filled, "BUY", 1)
         assertTrue("Immediate limit BUY must execute at or below the limit", trade.pricePerShare <= limitPrice.toDouble())

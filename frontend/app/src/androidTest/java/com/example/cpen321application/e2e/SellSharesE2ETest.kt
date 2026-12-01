@@ -18,7 +18,7 @@ class SellSharesE2ETest : TradingE2ESupport() {
 
         // Success: partial market SELL creates exactly one sale and adds its real proceeds.
         quantity("1")
-        submit("SELL", "MARKET SELL filled")
+        submitFilledOrder("SELL")
         val partial = snapshot()
         assertFilled(funded, partial, "SELL", 1)
         assertEquals(3.0, partial.holdings.single().quantity, 0.0001)
@@ -51,7 +51,7 @@ class SellSharesE2ETest : TradingE2ESupport() {
         cancelOnTrade()
         chooseOrder("LIMIT"); quantity("1"); limit("0.01")
         val beforeLimit = snapshot()
-        submit("SELL", "LIMIT SELL filled")
+        submitFilledOrder("SELL")
         val limitFilled = snapshot()
         val sale = assertFilled(beforeLimit, limitFilled, "SELL", 1)
         assertTrue(sale.pricePerShare >= 0.01)
@@ -59,7 +59,7 @@ class SellSharesE2ETest : TradingE2ESupport() {
 
         // Success: sell the remaining two shares; no positive holding remains.
         chooseOrder("MARKET"); quantity("2")
-        submit("SELL", "MARKET SELL filled")
+        submitFilledOrder("SELL")
         val closed = snapshot()
         assertFilled(limitFilled, closed, "SELL", 2)
         assertTrue(closed.holdings.isEmpty())

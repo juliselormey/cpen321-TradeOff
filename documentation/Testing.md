@@ -418,8 +418,6 @@ reports and attach execution evidence for each required use case below.
 
 ### 4.2. Tests
 
-**December 1 Android E2E results.** The full run on Pixel 9 (API 36) passed 19 of 20 tests, with zero skipped. Browse Stocks failed its final account check after the session expired. The separate Browse Stocks rerun after signing in passed 1 of 1 test. [Original Browse Stocks failure report](reports/android-e2e/2026-12-01/browse-stocks-initial/com.example.cpen321application.e2e.BrowseStocksE2ETest.html).
-
 - **Use Case: Browse Stocks**
 
   - **Expected Behaviors:**
@@ -434,9 +432,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 1/1 tests passed, 0 skipped. Passed in a separate rerun after signing in again. [Gradle HTML report](reports/android-e2e/2026-12-01/browse-stocks/com.example.cpen321application.e2e.BrowseStocksE2ETest.html).
-
-    ![Browse Stocks Android E2E result](reports/android-e2e/2026-12-01/browse-stocks/browse-stocks-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Search Stocks**
 
@@ -454,9 +450,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 1/1 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/search-stocks/com.example.cpen321application.e2e.SearchStocksE2ETest.html).
-
-    ![Search Stocks Android E2E result](reports/android-e2e/2026-12-01/search-stocks/search-stocks-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: View Stock Details**
 
@@ -474,9 +468,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 1/1 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/view-stock-details/com.example.cpen321application.e2e.ViewStockDetailsE2ETest.html).
-
-    ![View Stock Details Android E2E result](reports/android-e2e/2026-12-01/view-stock-details/view-stock-details-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Manage Favorite Stocks**
 
@@ -495,9 +487,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 1/1 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/manage-favorites/com.example.cpen321application.e2e.ManageFavoritesE2ETest.html).
-
-    ![Manage Favorite Stocks Android E2E result](reports/android-e2e/2026-12-01/manage-favorites/manage-favorites-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Place Market Buy**
 
@@ -517,9 +507,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 5/5 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/place-market-buy/com.example.cpen321application.e2e.TradingE2ETest.html).
-
-    ![Place Market Buy Android E2E result](reports/android-e2e/2026-12-01/place-market-buy/place-market-buy-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Place Limit Order**
 
@@ -538,9 +526,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 1/1 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/place-limit-order/com.example.cpen321application.e2e.PlaceLimitOrderE2ETest.html).
-
-    ![Place Limit Order Android E2E result](reports/android-e2e/2026-12-01/place-limit-order/place-limit-order-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Cancel Pending Orders**
 
@@ -558,9 +544,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 1/1 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/cancel-pending-orders/com.example.cpen321application.e2e.CancelPendingOrderE2ETest.html).
-
-    ![Cancel Pending Orders Android E2E result](reports/android-e2e/2026-12-01/cancel-pending-orders/cancel-pending-orders-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Sell Shares**
 
@@ -581,9 +565,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 1/1 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/sell-shares/com.example.cpen321application.e2e.SellSharesE2ETest.html).
-
-    ![Sell Shares Android E2E result](reports/android-e2e/2026-12-01/sell-shares/sell-shares-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: View Portfolio**
 
@@ -601,9 +583,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 5/5 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/view-portfolio/com.example.cpen321application.e2e.PortfolioE2ETest.html).
-
-    ![View Portfolio Android E2E result](reports/android-e2e/2026-12-01/view-portfolio/view-portfolio-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: View Transaction History**
 
@@ -621,9 +601,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 1/1 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/view-transaction-history/com.example.cpen321application.e2e.ViewTransactionHistoryE2ETest.html).
-
-    ![View Transaction History Android E2E result](reports/android-e2e/2026-12-01/view-transaction-history/view-transaction-history-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Send Friend Request**
 
@@ -641,9 +619,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 1/1 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/send-friend-request/com.example.cpen321application.e2e.SendFriendRequestE2ETest.html).
-
-    ![Send Friend Request Android E2E result](reports/android-e2e/2026-12-01/send-friend-request/send-friend-request-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: View Leaderboard**
 
@@ -660,9 +636,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    **Execution evidence:** 1/1 tests passed, 0 skipped. [Gradle HTML report](reports/android-e2e/2026-12-01/view-leaderboard/com.example.cpen321application.e2e.LeaderboardE2ETest.html).
-
-    ![View Leaderboard Android E2E result](reports/android-e2e/2026-12-01/view-leaderboard/view-leaderboard-e2e-result.png)
+    **Execution evidence:** Pending final Android E2E report.
 
 
 ---

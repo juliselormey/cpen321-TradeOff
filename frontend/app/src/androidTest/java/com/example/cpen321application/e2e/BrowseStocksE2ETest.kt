@@ -51,10 +51,7 @@ class BrowseStocksE2ETest {
         assertTrue("At least one actual quote must be available", stocks.any { it.currentPrice?.toBigDecimalOrNull()?.signum() == 1 })
         assertTrue(stocks.all { it.source == "alpaca" && it.status in setOf("ok", "stale", "unavailable") })
         compose.onNodeWithText("Stocks").performClick()
-        // Wait for the full server list, rather than the initial six metadata cards.
-        compose.waitUntil(30_000) {
-            compose.onAllNodesWithText("/100 quotes available", substring = true).fetchSemanticsNodes().isNotEmpty()
-        }
+        compose.waitForStockCatalog()
         // Success 3-4: physically scroll the unfiltered list to every catalog card.
         // Assert every name/ticker/logo and visible price/change field; never tap a
         // stock or a favorite star, since browsing must be read-only.
@@ -69,15 +66,15 @@ class BrowseStocksE2ETest {
             val change = compose.onNodeWithTag("stock-change-${stock.ticker}", useUnmergedTree = true)
                 .assertIsDisplayed().fetchSemanticsNode().config[SemanticsProperties.Text].single().text
             if (price == "—") {
-                card.assertTextContains("Waiting for a provider quote")
+                card.assertTextContains("Waiting for a price update")
                 assertEquals("A missing quote must not fabricate a change", "—", change)
             } else {
                 assertTrue("${stock.ticker}: displayed USD quote must be positive",
                     price.startsWith("$") && price.drop(1).replace(",", "").toBigDecimal().signum() > 0)
                 assertTrue("${stock.ticker}: show signed percentage change", Regex("[+-]\\d+\\.\\d{2}%").matches(change))
                 assertTrue("${stock.ticker}: identify live or retained quotes",
-                    compose.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsProperties.Text]
-                        .any { it.text == "Latest available quote" || it.text == "Retained quote · refresh failed" })
+                    card.fetchSemanticsNode().config[SemanticsProperties.Text]
+                        .any { it.text == "Latest available quote" || it.text == "Showing the last available price" })
             }
         }
         // Postconditions: no trading/relationship data or saved favorites changed.

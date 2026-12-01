@@ -12,7 +12,7 @@ COPY . .
 # Generate the client for this schema; generation does not connect to a database.
 RUN DATABASE_URL=mysql://unused:unused@localhost:3306/unused npx prisma generate
 
-RUN chmod +x ./docker-entrypoint.sh
+RUN sed -i 's/\r$//' ./docker-entrypoint.sh && chmod +x ./docker-entrypoint.sh
 ENTRYPOINT ["./docker-entrypoint.sh"]
 
 # sets process.env.PORT

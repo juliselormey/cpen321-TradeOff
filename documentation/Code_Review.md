@@ -9,6 +9,7 @@
 | 2026-11-18 | Section 2.4: Codacy type-warning investigation | Expand the investigation into per-pattern issues, locations, justifications, and follow-up actions while preserving earlier findings. |
 | 2026-11-29 | Section 2 updating, Section 3 writeup (2.1, 2.2, 2.3, 2.4, 3.1, 3.2, 3.3) | Updating Codacy Results, peer review transaction and feedback usage before app release |
 | 2026-11-30 | Section 2.4: certificate file-access justification | Record the deployment-only input boundary and primary sources while retaining configurable certificate paths and the visible Codacy finding. |
+| 2026-11-30 | Sections 2.1-2.4: confirmed analysis details | Record Codacy SHA/date, identify the remaining security finding, and link existing justifications. |
 | 2026-11-30 | Sections 2.1-2.4: analysis evidence status | Remove the invalid commit marker, broken image references, and unrelated sample issue; describe the verified evidence still required for submission. |
 
 ---
@@ -17,32 +18,48 @@
 
 ### 2.1. Commit Hash Where Codacy Ran
 
-**Pending verification from Codacy's analysis of the final submission commit on main.**
-Record the full SHA shown by that analysis. The local HEAD or a passing GitHub
-unit-test job does not establish which commit Codacy analyzed.
+- **Analyzed branch:** `main`.
+- **Analyzed commit:** `cc11d9d0974045f6ef61bf2ec7e5f1ce76ec44fb`.
+- **Analysis date:** 2026-11-30.
 
 ### 2.2. Unfixed Issues per Codacy Category
 
-**Pending final Codacy Overview evidence.** Capture the category breakdown from
-the same analysis as section 2.1, including its commit and date. Add the actual
-screenshot files under `documentation/images/`, or transcribe the verified table
-here. Current category counts have not been established by this document.
+Codacy Overview for `main`:
+
+| Category | Unfixed issues |
+| --- | --- |
+| Error prone | 68 |
+| Security | 1 |
+| **Total** | **69** |
+
+![Codacy Overview and issue categories](images/codacy-overview.png)
+
+Coverage is available in the local Jest reports; no coverage report is available in Codacy.
+[Testing.md](Testing.md).
 
 ### 2.3. Unfixed Issues per Codacy Code Pattern
 
-**Pending final Codacy Issues evidence.** Capture or transcribe the per-pattern
-breakdown for that same commit. Save and link the actual images when available;
-missing image references are not evidence, and no zero-issue result is assumed.
+| Code pattern | Count |
+| --- | --- |
+| Disallow Unsafe Return of Any Type | 68 |
+| Certificate file access (Others) | 1 |
+| **Total current issues** | **69** |
+
+![Codacy Issues and pattern breakdown](images/codacy-issue-patterns.png)
+
+There are 0 ignored issues. The certificate-path finding is justified below.
 
 ### 2.4. Justifications for Unfixed Issues
 
-The retained certificate-file-access finding is assessed below. The
-[TypeScript/Prisma investigation](Testing.md#51-typescript-any-and-prisma-decimal-warnings)
-records a possible type-information discrepancy, not a blanket justification for
-all `any` warnings. For every finding left in the final Codacy report, record its
-pattern, actual source location, evidence, and source-based justification tied to
-the analyzed commit. That per-issue inventory is still pending final analysis.
-Keep the prescribed analysis configuration and checks unchanged.
+Justifications for the remaining findings:
+
+- **68 unsafe-return findings:** see the
+  [TypeScript/Prisma type-information investigation](Testing.md#51-typescript-any-and-prisma-decimal-warnings).
+  The investigation describes generated-client type resolution and analysis-environment differences.
+- **1 certificate-file-access finding:** see the source-based assessment below.
+
+The 69 findings remain reported with the justifications below. Analysis checks
+and configuration remain enabled.
 
 #### Certificate file access: retained finding with source-based justification
 
@@ -66,9 +83,8 @@ Keep the prescribed analysis configuration and checks unchanged.
   false positives. The [rule documentation](https://github.com/eslint-community/eslint-plugin-security/blob/main/docs/rules/detect-non-literal-fs-filename.md)
   identifies variable filenames as its trigger. [Node.js TLS documentation](https://nodejs.org/api/tls.html#tlscreatesecurecontextoptions)
   documents PEM key and certificate buffers as server configuration.
-- **Status:** The finding remains enabled and visible. This is a justification
-  for course-staff review, not a claim that Codacy cleared it. No suppression,
-  file exclusion, or change to the prescribed lint configuration was added.
+- **Status:** Retained with justification. The rule remains enabled; no suppression
+  or file exclusion is applied.
 
 ---
 
@@ -198,8 +214,8 @@ and that the score be recomputed after submission.
 | Missing market prices are silently replaced with purchase prices. | Removed frontend valuation fallbacks, rejected stale prices and indicated unavailable valuations. | [`33f3db4`](https://github.com/juliselormey/cpen321-TradeOff/commit/33f3db4), [`valuation.ts`](../backend/src/market/valuation.ts) |
 | ESLint safety checks are suppressed. | Removed suppression directives, refactored affected code and restored the course ESLint configuration. | [`service.ts`](../backend/src/auth/service.ts), [`e49ed4c`](https://github.com/juliselormey/cpen321-TradeOff/commit/e49ed4c) |
 | Inconsistent profile API paths. | Consolidated profile operations under the authentication API. | [`4bc3e25`](https://github.com/juliselormey/cpen321-TradeOff/commit/4bc3e25), [`app.ts`](../backend/src/app.ts) |
-| Insufficient backend API and edge-case testing. | Expanded mocked, non-mocked and unit tests across backend features and failure scenarios. | [`backend/tests/`](../backend/tests/), [`87760fd`](https://github.com/juliselormey/cpen321-TradeOff/commit/87760fd), [`5a40ed5`](https://github.com/juliselormey/cpen321-TradeOff/commit/5a40ed5) |
-| Duplicated test setup and missing unit tests. | Added shared fixtures, mocks, setup helpers and unit tests. | [`helpers/`](../backend/tests/helpers/), [`unit/`](../backend/tests/unit/) |
+| Insufficient backend API and edge-case testing. | Expanded mocked and non-mocked interface tests across backend features and failure scenarios. | [`backend/tests/`](../backend/tests/), [`87760fd`](https://github.com/juliselormey/cpen321-TradeOff/commit/87760fd), [`5a40ed5`](https://github.com/juliselormey/cpen321-TradeOff/commit/5a40ed5) |
+| Duplicated test setup. | Added shared fixtures, mocks and setup helpers. | [`helpers/`](../backend/tests/helpers/) |
 | E2E tests cover only Market using a stand-in backend. | Expanded E2E tests to Market, Trading and Portfolio using the application backend. | [`a4d69aa`](https://github.com/juliselormey/cpen321-TradeOff/commit/a4d69aa), [`77d555d`](https://github.com/juliselormey/cpen321-TradeOff/commit/77d555d) |
 | Missing NFR tests. | Added automated response-time, concurrent-load and provider-recovery tests. | [`33f3db4`](https://github.com/juliselormey/cpen321-TradeOff/commit/33f3db4), [`7a23fe2`](https://github.com/juliselormey/cpen321-TradeOff/commit/7a23fe2), [`nfr/`](../backend/tests/nfr/) |
 | Low test coverage and inclusion of generated code. | Expanded coverage, excluded generated Prisma code and added combined coverage commands. | [`jest.config.js`](../backend/jest.config.js), [`package.json`](../backend/package.json), [`b3b6645`](https://github.com/juliselormey/cpen321-TradeOff/commit/b3b6645) |

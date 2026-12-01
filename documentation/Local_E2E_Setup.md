@@ -52,9 +52,7 @@ GRANT ALL PRIVILEGES ON tradeoff_e2e_local.* TO 'tradeoff_e2e'@'localhost';
 
 If the database/user already exists, reuse the matching credentials rather than
 dropping it. An existing disposable database is also supported if its name matches
-`tradeoff_e2e_<name>`. On Altai's existing machine the prepared database was
-`tradeoff_e2e_market_buy` on port `33418`; other testers must use **their own**
-database address/password. Do not copy another person's credentials.
+`tradeoff_e2e_<name>`. Use your local database address and credentials.
 
 ## 3. Obtain the real external-service credentials once
 
@@ -70,8 +68,7 @@ database address/password. Do not copy another person's credentials.
   reported on your machine. Keystore files are not included in Git.
   Get the SHA-1 with `frontend/gradlew.bat signingReport` from an appropriate shell,
   or run `.\gradlew.bat signingReport` while inside `frontend`.
-- Backend and Android must use the same Web OAuth client ID. No replacement token
-  or fake login is supplied. The tester signs in manually before feature tests.
+- Backend and Android must use the same Web OAuth client ID. Sign in through Google before running feature tests.
 
 ## 4. Configure the normal backend once
 

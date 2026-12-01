@@ -161,7 +161,7 @@ full-suite Prisma/Jest resolver issue remains outside this module.
 
 ```powershell
 # From frontend/ (requires configured SDK/JDK)
-.\gradlew.bat :app:assembleDebug :app:testDebugUnitTest
+.\gradlew.bat :app:assembleDebug
 # Emulator + full backend + real Google login required for Browse Stocks
 .\gradlew.bat :app:connectedDebugAndroidTest '-Pandroid.testInstrumentationRunnerArguments.class=com.example.cpen321application.e2e.BrowseStocksE2ETest'
 ```

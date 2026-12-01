@@ -55,7 +55,7 @@ injection, not an Android end-to-end test.
 
 ## Lecture basis
 
-Source: `Lectures_export.zip`, supplied with the request.
+Source: `Lectures_export.zip`.
 
 - W7 L2 Testing I, slide/page 14: test plans, cases, suites, and expected-behavior oracles.
 - W7 L2 Testing I, slides/pages 40-45: control failures in external dependencies using test doubles.
@@ -64,7 +64,7 @@ Source: `Lectures_export.zip`, supplied with the request.
 - W8 L1 Testing II, slide/page 49: check success and error scenarios and preserve regression tests for defects.
 - W8 L1 Testing II, slide/page 65: automate non-functional tests and mock external components to reproduce errors.
 
-The 1000 ms threshold and workloads come from the supplied NFRs, not from the
+The 1000 ms threshold and workloads come from the project NFRs, not from the
 lecture slides. Ten users is a fixed load test, not a stress-to-failure test.
 
 ## Evidence to save

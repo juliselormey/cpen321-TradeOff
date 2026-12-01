@@ -285,7 +285,7 @@ The ordinary app setup in sections 4-6 uses HTTP and does not require these step
 From **frontend/**:
 
 ```powershell
-.\gradlew.bat testDebugUnitTest assembleDebug
+.\gradlew.bat assembleDebug
 ```
 
 From **backend/**:

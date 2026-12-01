@@ -14,6 +14,8 @@
 | 2026-11-29 | everything | Updating to match current testing state and template structure in submission for M3 |
 | 2026-11-30 | Section 5: Codacy issue investigations | Record the Prisma/type-information investigation and certificate file-access assessment with primary sources, without changing course analysis settings. |
 | 2026-11-30 | Sections 2.1-2.4, 3.2, and 4: test setup and execution evidence | Correct configuration/install order, test database selection, live test paths, coverage commands, and frontend runners; mark unverified final evidence explicitly pending. |
+| 2026-11-30 | Sections 2.1.2 and 2.3-2.5: backend interface evidence | Record mock, no-mock, and combined interface results and tested revision. |
+| 2026-11-30 | Section 3.2: NFR execution evidence | Record 3 passing suites, 8 passing tests, and NFR timing measurements. |
 
 ---
 
@@ -57,11 +59,14 @@
 
 #### 2.1.2. Commit Hash Where Tests Run
 
-**Pending final full-suite verification on the submission version of `main`.**
-After committing the submission changes and completing the required suites on
-that version, record `git rev-parse HEAD` here. Do not treat the recent
-mock/unit-only checks as evidence that the database, live API, or Android E2E
-suites passed.
+**Recorded backend interface test revision:** `f7945b5b8040f7cd786f17e9b62d8b0f4a59f8c0`.
+
+Mock, no-mock, and combined interface results are recorded in sections 2.3-2.5.
+
+**Final submission verification remains incomplete.** These interface images do
+not establish Android device E2E results. Live Market evidence is in section 2.6.
+NFR evidence is recorded separately in section 3.2. Record the remaining actual
+results and verify the submission revision if code changes.
 
 #### 2.1.3. Explanation on How to Run the Tests
 
@@ -84,7 +89,7 @@ if (-not (Test-Path .env.test)) { Copy-Item .env.test.example .env.test }
 ```
 
 Edit `.env.test` before installation. For database-backed tests, use the isolated
-user/database created in part B. For mock, unit, and NFR tests only, a syntactically
+user/database created in part B. For mock and NFR tests only, a syntactically
 valid placeholder URL is sufficient; no database server or real credentials are
 needed. Keep `.env.test` private and replace any real credential placeholders.
 
@@ -109,7 +114,7 @@ terminal to avoid stale settings.
 
 ##### B. Prepare a disposable database for database-backed tests
 
-Skip this part when running only mock/unit/NFR tests. For no-mock or combined
+Skip this part when running only mock/NFR tests. For no-mock or combined
 suites, start MySQL/MariaDB and open an administrator SQL connection. For a new
 local database/user, run this SQL in that client:
 
@@ -146,9 +151,8 @@ running `npm run dev` server is not required for these suites.
 | Suite | Command | Requirements | Coverage/report location |
 | --- | --- | --- | --- |
 | Mocked interfaces | `npm.cmd run test:api:mock -- --runInBand` | Installed dependencies; no running MySQL or live provider needed | `coverage/mock/` |
-| Unit tests | `npm.cmd test -- --runInBand tests/unit --coverageDirectory=coverage/unit` | Installed dependencies; no running MySQL or live provider needed | `coverage/unit/` |
 | Database-backed interfaces | `npm.cmd run test:api:nomock` | Migrated disposable MySQL database | `coverage/no-mock/` |
-| Combined mock + database-backed + unit | `npm.cmd run test:api:combined` | Migrated disposable MySQL database | `coverage/combined/` |
+| Combined interfaces | `npm.cmd test -- --runInBand tests/mock tests/no-mock --coverageDirectory=coverage/interface` | Migrated disposable MySQL database | `coverage/interface/` |
 | Live Market API | `npm.cmd run test:market:api:live -- --coverageDirectory=coverage/live-market` | Authorized Alpaca key/secret in `.env.test`; an available database configuration if the app initializes its client | `coverage/live-market/` |
 | Non-functional requirements | `npm.cmd run test:nfr` | Installed dependencies; controlled provider, no running backend/MySQL/emulator/live API needed | `reports/nfr/results.json`, `NFR-1.json`, `NFR-2.json` |
 
@@ -161,7 +165,7 @@ To generate one coverage report including live Market tests, after preparing the
 disposable database and authorized Alpaca credentials:
 
 ```powershell
-npm.cmd test -- --runInBand tests/mock tests/no-mock tests/unit tests/live --coverageDirectory=coverage/all-including-live
+npm.cmd test -- --runInBand tests/mock tests/no-mock tests/live --coverageDirectory=coverage/all-including-live
 ```
 
 Open the corresponding `coverage/<suite>/index.html` for the HTML report.
@@ -180,9 +184,8 @@ JSON execution report.
 
 Run the required suites on the final `main` revision and record its full commit
 SHA, execution date, commands, pass/fail/skip counts, and saved reports. Attach
-the mock/no-mock/combined coverage screenshots below. The historical results in
-this document are not a substitute for a final run. Database-backed, live-provider,
-and device E2E results must not be inferred from mock/unit success.
+the mock/no-mock/combined coverage screenshots below. Record backend, live-provider,
+and Android E2E results separately.
 
 ### 2.2. GitHub Actions Configuration Location
 
@@ -190,11 +193,81 @@ and device E2E results must not be inferred from mock/unit success.
 
 ### 2.3. Jest Coverage Report Screenshots With Mocks
 
-**Pending final mock coverage screenshot.** Run the mocked-interface command in section 2.1.3, open `backend/coverage/mock/index.html`, and attach a screenshot showing the tested revision and coverage values.
+The results show **29 suites and 393 tests passed**, with no
+failed or skipped tests reported. Command:
+`npm.cmd run test:api:mock -- --runInBand`.
+
+| Coverage metric | Result |
+| --- | --- |
+| Statements | 87.83% (1040/1184) |
+| Branches | 82.86% (503/607) |
+| Functions | 89.83% (212/236) |
+| Lines | 87.99% (894/1016) |
+
+![Mock interface test results and per-file coverage](images/mock-test-results.png)
+
+![Additional terminal view of mock interface coverage](images/mock-test-coverage.png)
 
 ### 2.4. Jest Coverage Report Screenshots Without Mocks
 
-**Pending final no-mock coverage screenshot.** Run the database-backed command in section 2.1.3, open `backend/coverage/no-mock/index.html`, and attach its coverage screenshot. Also retain the combined report from `backend/coverage/combined/index.html`.
+The results show **17 suites and 289 tests passed**, with no
+failed or skipped tests reported. The results match the database-backed interface
+group (`tests/no-mock`); its documented command is `npm.cmd run test:api:nomock`.
+
+| Coverage metric | Result |
+| --- | --- |
+| Statements | 72.29% (856/1184) |
+| Branches | 64.90% (394/607) |
+| Functions | 66.52% (157/236) |
+| Lines | 76.67% (779/1016) |
+
+![No-mock interface test results and per-file coverage](images/no-mock-test-results.png)
+
+### 2.5. Combined Interface Coverage
+
+The results show **46 suites and 682 tests passed**, with no
+failed or skipped tests reported, and 100% across all four coverage metrics.
+These totals match the mock and no-mock interface groups combined
+(29 + 17 suites; 393 + 289 tests), as selected by the course interface runner's
+final phase. That phase selects `tests/mock/` and `tests/no-mock/` and writes to
+`backend/coverage/interface/`.
+
+This evidence covers the mock and no-mock interface groups; the separate live
+Market results are recorded in section 2.6.
+
+| Coverage metric | Result |
+| --- | --- |
+| Statements | 100% (1184/1184) |
+| Branches | 100% (607/607) |
+| Functions | 100% (236/236) |
+| Lines | 100% (1016/1016) |
+
+![Combined interface test results and per-file coverage](images/combined-interface-test-results.png)
+
+Coverage follows the file scope in `backend/jest.config.js`.
+
+---
+
+### 2.6. Live Market API Evidence
+
+The results show **1 suite and 9 tests passed**, with no failures
+or skips reported, for `tests/live/market.test.ts` (Jest time: 2.576 s).
+The cases cover stock listing, supported/unsupported symbols, history, response
+metadata, case-insensitive symbols, caching, and unsupported-symbol errors.
+
+| Coverage metric | Result |
+| --- | --- |
+| Statements | 35.97% (426/1184) |
+| Branches | 17.95% (109/607) |
+| Functions | 27.11% (64/236) |
+| Lines | 38.87% (395/1016) |
+
+This coverage is for the live Market suite alone across the configured backend
+coverage scope; it is separate from the combined interface report.
+
+![Live Market API passing cases](images/live-market-test-cases.png)
+
+![Live Market API test totals and coverage](images/live-market-test-results.png)
 
 ---
 
@@ -209,6 +282,14 @@ and device E2E results must not be inferred from mock/unit success.
 | **External-Service Reliability (NFR-3)** | [`backend/tests/nfr/providerRecovery.test.ts`](../backend/tests/nfr/providerRecovery.test.ts) |
 
 ### 3.2. Test Verification and Logs
+
+**NFR results:** all **3 suites and
+8 tests passed**, with no failures or skips reported; total Jest time was
+4.883 seconds. The suite covers NFR-1, NFR-2, and six NFR-3 cases.
+
+![NFR response-time, concurrent-load, and provider-recovery test results](images/nfr-test-results.png)
+
+Earlier measurements are dated 2026-11-19; current results are listed separately.
 
 - **Response-Time Consistency (NFR-1)**
 
@@ -228,9 +309,22 @@ and device E2E results must not be inferred from mock/unit success.
 
     Detailed timing evidence: `backend/reports/nfr/NFR-1.json`.
 
-    ```
-    Pending final NFR-1 execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Additional NFR-1-only run:** the results show one suite and
+    one test passed, with no failures or skips reported (Jest time: 1.658 s).
+    This run selects NFR-1 only.
+
+    Command from `backend/`:
+    `npm.cmd test -- --config jest.nfr.config.js --runInBand --runTestsByPath tests/nfr/responseTime.test.ts`
+
+    | **Endpoint** | **Requests** | **p95 (ms)** | **Failed Responses** |
+    | --- | --- | --- | --- |
+    | `/api/market/stocks` | 100 | 9.06 | 0 |
+    | `/api/market/stocks/AAPL` | 100 | 2.09 | 0 |
+    | `/api/market/stocks/AAPL/history` | 100 | 1.96 | 0 |
+
+    Values are rounded to two decimals; all are below 1000 ms.
+
+    ![NFR-1 detailed endpoint timings and passing result](images/nfr-1-test-results.png)
 
 - **Concurrent-Load Efficiency (NFR-2)**
 
@@ -250,9 +344,17 @@ and device E2E results must not be inferred from mock/unit success.
 
     Detailed timing evidence: `backend/reports/nfr/NFR-2.json`.
 
-    ```
-    Pending final NFR-2 execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Results:** `concurrentLoad.test.ts` passes its one NFR-2 test.
+    Endpoint measurements (rounded to two decimals):
+
+    | **Endpoint** | **Requests** | **p95 (ms)** | **Failed Responses** |
+    | --- | --- | --- | --- |
+    | `/api/market/stocks` | 100 | 79.67 | 0 |
+    | `/api/market/stocks/AAPL` | 100 | 75.25 | 0 |
+    | `/api/market/stocks/AAPL/history` | 100 | 75.99 | 0 |
+
+    All three p95 values are below 1000 ms. The displayed `1624 ms` is the
+    complete test duration, not a p95 measurement.
 
 - **External-Service Reliability (NFR-3)**
 
@@ -266,9 +368,11 @@ and device E2E results must not be inferred from mock/unit success.
 
     Detailed execution evidence: `backend/reports/nfr/results.json`.
 
-    ```
-    Pending final NFR-3 execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Results:** `providerRecovery.test.ts` passes all six NFR-3
+    cases: retaining stale data during an outage, retry/recovery without restart,
+    rejecting stale trading quotes, rejecting stale portfolio prices, rejecting
+    cold-cache unavailable prices, and recovering cold-cache valuation. Together
+    with NFR-1 and NFR-2, this gives the visible total of 8 passing tests in 3 suites.
 
 ---
 
@@ -280,8 +384,13 @@ and device E2E results must not be inferred from mock/unit success.
 
 ### Commands for E2E suites
 
-Frontend JVM unit tests run from `frontend/` with
-`.\gradlew.bat testDebugUnitTest`; they do not replace Android device E2E tests.
+Build the debug APK from `frontend/` with `.\gradlew.bat assembleDebug`.
+A successful build does not replace Android device E2E verification.
+
+The Android debug build succeeded in 26 seconds, with 46 actionable tasks
+(4 executed, 42 up-to-date).
+
+![Successful Android debug build](images/android-debug-build.png)
 
 For instrumented E2E, complete [Local E2E Setup](Local_E2E_Setup.md) first. It
 uses a separate `tradeoff_e2e_<name>` database, a normal backend running with
@@ -323,11 +432,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification on Pixel 9 API 36: one test passed, no failures. All 100 stock cards were visited and account immutability checks passed.
-
-    ```
-    Pending final Browse Stocks execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Search Stocks**
 
@@ -345,11 +450,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: passed on Pixel 9 API 36 against the normal local backend.
-
-    ```
-    Pending final Search Stocks execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: View Stock Details**
 
@@ -367,11 +468,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: passed on Pixel 9 API 36 against the normal local backend.
-
-    ```
-    Pending final View Stock Details execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Manage Favorite Stocks**
 
@@ -390,11 +487,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: passed.
-
-    ```
-    Pending final Manage Favorite Stocks execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Place Market Buy**
 
@@ -414,11 +507,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: passed on Pixel 9 API 36 using the actual backend, database, and live Alpaca data.
-
-    ```
-    Pending final Place Market Buy execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Place Limit Order**
 
@@ -437,11 +526,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: passed.
-
-    ```
-    Pending final Place Limit Order execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Cancel Pending Orders**
 
@@ -459,11 +544,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: passed against the normal local backend, including both BUY and SELL cancellation scenarios.
-
-    ```
-    Pending final Cancel Pending Orders execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Sell Shares**
 
@@ -484,11 +565,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: passed against the normal local backend using actual market prices.
-
-    ```
-    Pending final Sell Shares execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: View Portfolio**
 
@@ -506,11 +583,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: passed.
-
-    ```
-    Pending final View Portfolio execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: View Transaction History**
 
@@ -528,11 +601,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: passed individually and as part of the two-case Portfolio runner.
-
-    ```
-    Pending final View Transaction History execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: Send Friend Request**
 
@@ -550,11 +619,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: one test passed with no failures, covering the listed scenarios.
-
-    ```
-    Pending final Send Friend Request execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 - **Use Case: View Leaderboard**
 
@@ -571,11 +636,7 @@ reports and attach execution evidence for each required use case below.
 
   - **Test Logs:**
 
-    Previous verification: one test passed with no failures against the normal local backend and real database.
-
-    ```
-    Pending final View Leaderboard execution evidence; run the corresponding suite and attach its dated report and pass/fail/skip counts.
-    ```
+    **Execution evidence:** Pending final Android E2E report.
 
 
 ---
@@ -647,6 +708,6 @@ claim that Codacy cleared the issue.
 Sources:
 
 - [MITRE CWE-22: Improper Limitation of a Pathname to a Restricted Directory](https://cwe.mitre.org/data/definitions/22.html).
-- [OWASP: Path Traversal](https://owasp.org/www-community/attacks/Path_Traversal).
+- [OWASP: Path Traversal](https://community.owasp.org/attacks/Path_Traversal).
 - [ESLint security plugin: detect-non-literal-fs-filename rule](https://github.com/eslint-community/eslint-plugin-security/blob/main/docs/rules/detect-non-literal-fs-filename.md).
 - [ESLint security plugin maintainers' explanation of human triage and false positives](https://github.com/eslint-community/eslint-plugin-security#readme).

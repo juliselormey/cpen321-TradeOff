@@ -1,4 +1,4 @@
-# TradeOff installation guide
+# README: TradeOff installation guide
 
 TradeOff is an Android investment-practice app with Google sign-in, live market
 data, virtual trading, portfolios, and a friends leaderboard.

@@ -65,7 +65,6 @@ const cases: Case[] = [
   ['profile read', 'get', '/api/auth/me', undefined, failHandlerLookup, 'Server error'],
   ['profile read (legacy POST)', 'post', '/api/auth/me', undefined, failHandlerLookup, 'Server error'],
   ['profile update', 'patch', '/api/auth/me', { displayName: 'Jerry', username: 'jerry' }, () => fail(db.user.update), 'Server error'],
-  ['account deletion', 'delete', '/api/auth/me', undefined, () => fail(db.user.delete), 'Server error'],
 ];
 
 describe('Mocked API: database failures degrade to clean 500s', () => {

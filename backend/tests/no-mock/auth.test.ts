@@ -59,28 +59,6 @@ describe('Unmocked API: PATCH /api/auth/me', () => {
     expect((await request(app).get('/api/auth/me').set(bearer(id))).body.user.id).toBe(id);
   });
 });
-
-describe('Unmocked API: DELETE /api/auth/me', () => {
-  it('AUTH-N8 removes the account, its data, and its friendships (UC-05)', async () => {
-    const a = await createUser();
-    const b = await createUser();
-    await giveShares(a, 'AAPL', 3);
-    await befriend(a, b);
-    const res = await request(app).delete('/api/auth/me').set(bearer(a));
-    expect([200, 204]).toContain(res.status);
-    expect(await db.user.findUnique({ where: { id: a } })).toBeNull();
-    expect(await countRowsFor(a)).toBe(0);
-    expect(await getQty(a, 'AAPL')).toBe(0);
-    expect(await countRowsFor(b)).toBe(0); // B no longer has a friendship with A
-  });
-  it('AUTH-N9 the old JWT stops working after deletion', async () => {
-    const a = await createUser();
-    await request(app).delete('/api/auth/me').set(bearer(a));
-    const res = await request(app).get('/api/auth/me').set(bearer(a));
-    expect([401, 404]).toContain(res.status);
-  });
-});
-
 describe('Unmocked API: sign-in input handling', () => {
   it.each([[{ idToken: 123 }], [{ idToken: '' }], [{ idToken: null }]])('AUTH-N10 invalid idToken %j → 400', async (body) => {
     expectError(await request(app).post('/api/auth/google').send(body), 400);
@@ -171,6 +149,5 @@ describe('Unmocked API: profile read and update', () => {
   it('AUTH-N22 profile routes require authentication', async () => {
     expect((await request(app).post('/api/auth/me')).status).toBe(401);
     expect((await request(app).patch('/api/auth/me').send({ displayName: 'A', username: 'abc' })).status).toBe(401);
-    expect((await request(app).delete('/api/auth/me')).status).toBe(401);
   });
 });

@@ -50,9 +50,3 @@ usersRouter.patch("/me", asyncHandler(async (req, res) => {
         throw error;
     }
 }));
-
-// UC-05 Delete Account. Account, positions, orders, trades, tokens and friendships are removed by the schema's cascades.
-usersRouter.delete("/me", asyncHandler(async (req, res) => {
-    await db.user.delete({ where: { id: authenticatedUserId(req) } });
-    res.status(204).send();
-}));

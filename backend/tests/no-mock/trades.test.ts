@@ -406,6 +406,8 @@ describe('Unmocked API: trade boundaries', () => {
     expect(res.body.error).toBe('Insufficient shares owned');
     expect(await countTrades(A)).toBe(0);
     expect(await getCash(A)).toBe(10000);
+    expect(await db.order.count({ where: { userId: A } })).toBe(0);
+    expect(await db.position.count({ where: { userId: A } })).toBe(0);
   });
   it('TRD-N43 a limit buy needs cash for its whole reservation → 400, nothing reserved', async () => {
     await db.account.update({ where: { userId: A }, data: { cashBalance: 50 } });

@@ -8,6 +8,9 @@ import { createHash } from 'node:crypto';
 export function createE2ERouter(): Router {
     const router = Router();
     if (process.env.E2E_ENABLED !== 'true') return router;
+    if (process.env.NODE_ENV === 'production') {
+        throw new Error('E2E fixtures cannot be enabled in production.');
+    }
     const databaseUrl = process.env.DATABASE_URL;
     if (!databaseUrl) throw new Error('E2E_ENABLED requires DATABASE_URL.');
     const database = new URL(databaseUrl).pathname.slice(1);

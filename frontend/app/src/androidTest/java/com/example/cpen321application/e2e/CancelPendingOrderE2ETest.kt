@@ -47,7 +47,7 @@ class CancelPendingOrderE2ETest : TradingE2ESupport() {
         )
     }
 
-    @Test fun cancellationReleasesBuyCashAndSellSharesAndPersistsOnBothScreens() {
+    @Test fun cancellationReleasesBuyCashAndPersists() {
         val initial = snapshot()
         quote()
         openTrade()
@@ -72,8 +72,13 @@ class CancelPendingOrderE2ETest : TradingE2ESupport() {
         compose.onNodeWithTag("portfolio-cash").assertTextEquals("$10,000.00")
         compose.onNodeWithText("BUY 2 MSFT").assertDoesNotExist()
 
-        // SELL preparation: buy actual shares, then reserve one for a distant limit sell.
         compose.activityRule.scenario.recreate(); openTrade()
+        assertEquals(cancelled, snapshot())
+    }
+
+    @Test fun cancellationReleasesSellSharesAndPersists() {
+        quote(); openTrade()
+        // SELL preparation: buy actual shares, then reserve one for a distant limit sell.
         val owned = buyShares(2)
         val sell = pending("SELL", 1)
         assertEquals(1.0, position().availableQuantity, 0.0001)

@@ -12,6 +12,8 @@
 | 2026-11-29      | Catchup with repository (2.0, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6, 3.7, 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 4.7) | Rewriting sections for submission to M3 |
 | 2026-11-30 | Sections 3.4 and 4.1: implemented interfaces | Align status values, response fields, profile input, social error handling, valuation calls, and use-case references with the current backend. |
 
+| 2026-12-01 | Sections 3 and 4 | Clarify backend-only deletion, add notifications, correct component boundaries, document NFR rationale and retry eligibility, and redraw diagrams with explicit dependency direction. |
+
 ---
 
 ## 2. Project Description
@@ -32,16 +34,76 @@ Users can practice virtual stock trading using virtual funds, and in real-time s
 4. **Portfolio** - View your personal virtual investment portfolio through its respective screen, including available cash, held stocks, total portfolio value, allocation of assets, profits and losses, and transaction history.
 5. **Social** - People can send, cancel, accept and decline friend requests between other users, and compare statistics with accepted friends, displaying rankings that can be sorted in a leaderboard.
 
+6. **Notifications** - Register the signed-in device and receive push notifications for friend requests, accepted requests, and filled limit orders.
+
 ### **3.2. Use Case Diagram**
 
-![3.2-use-case-diagram](images/3.2-use-case-diagram.png)
+```mermaid
+flowchart LR
+  Guest[Guest]
+  Trader[Trader]
+  Google[Google Authentication]
+  Alpaca[Alpaca quotes and historical bars]
+  FCM[Firebase Cloud Messaging]
+  subgraph App[TradeOff use cases]
+    UC1(["UC-01: Sign Up"])
+    UC2(["UC-02: Sign In"])
+    UC3(["UC-03: Sign Out"])
+    UC4(["UC-04: Manage Profile"])
+    UC5(["UC-05: Browse Stocks"])
+    UC6(["UC-06: Search Stocks"])
+    UC7(["UC-07: View Stock Details"])
+    UC8(["UC-08: Manage Favorite Stocks"])
+    UC9(["UC-09: Place Market Buy"])
+    UC10(["UC-10: Place Limit Order"])
+    UC11(["UC-11: Cancel Pending Orders"])
+    UC12(["UC-12: Sell Shares"])
+    UC13(["UC-13: View Portfolio"])
+    UC14(["UC-14: View Transaction History"])
+    UC15(["UC-15: Send Friend Request"])
+    UC16(["UC-16: Accept Friend Request"])
+    UC17(["UC-17: Decline Friend Request"])
+    UC18(["UC-18: Cancel Friend Request"])
+    UC19(["UC-19: Remove Friend"])
+    UC20(["UC-20: View Leaderboard"])
+    UC21(["UC-21: Receive Notifications"])
+  end
+  Trader --- UC3
+  Trader --- UC4
+  Trader --- UC5
+  Trader --- UC6
+  Trader --- UC7
+  Trader --- UC8
+  Trader --- UC9
+  Trader --- UC10
+  Trader --- UC11
+  Trader --- UC12
+  Trader --- UC13
+  Trader --- UC14
+  Trader --- UC15
+  Trader --- UC16
+  Trader --- UC17
+  Trader --- UC18
+  Trader --- UC19
+  Trader --- UC20
+  Trader --- UC21
+  Guest --- UC1
+  Guest --- UC2
+  Guest --- UC5
+  Guest --- UC6
+  Google --- UC1
+  Google --- UC2
+  Alpaca --- UC5
+  Alpaca --- UC7
+  FCM --- UC21
+```
 
 ### **3.3. Actors Description**
 
 1. **[primary] Guest (unauthenticated user)** - Can browse and search Market data without a session. Opening protected stock details/trading, using a favorite star or opening Favorites prompts sign-in.
 2.  **[primary] Trader (authenticated user)** - One who has a TradeOff account. They can thus act on market data, execute trading, use social features, have a logged history viewable by portfolio, among other app capabilities.
 3. **[secondary] Google Authentication Service**: Provides account authentication, specifically the verification of TradeOff accounts by linking them to certain Google accounts.
-4. **[secondary] Alpaca Market Data API**: Bridges TradeOff with necessary stock market data to emulate an investment platform.
+4. **[secondary] Alpaca Market Data API**: Provides IEX stock quotes and snapshots, plus historical daily price bars used in charts, virtual trading, and portfolio valuation.
 5. **[secondary] Firebase Cloud Messaging** - Delivers push notifications to Traders when friend requests are received or accepted, or when pending limit orders are filled.
 
 ### **3.4. Use Case Description**
@@ -66,6 +128,12 @@ Users can practice virtual stock trading using virtual funds, and in real-time s
 18. **[social] Cancel Friend Request** - Cancel a request the user sent that is still pending. TradeOff removes the request.
 19. **[social] Remove Friend** - Remove an existing friend from the friend list. TradeOff removes the friendship for both users.
 20. **[social] View Leaderboard** - View a ranking of the user and their accepted friends by total portfolio value or percentage return, and reorder it by either criterion.
+
+21. **[notifications] Receive Notifications** - A signed-in Trader's device registers for notifications. Firebase delivers notifications when a friend request arrives, a request is accepted, or a pending limit order fills. Delivery requires notification permission, a registered device, and connectivity; sign-out unregisters the device.
+
+**Account deletion scope:** `DELETE /api/auth/me` is a backend-only authenticated
+capability. Android does not expose account deletion, and it is intentionally
+excluded from the user-facing use cases and diagram.
 
 ### **3.5. Formal Use Case Specifications (5 Most Major Use Cases)**
 
@@ -215,19 +283,21 @@ Users can practice virtual stock trading using virtual funds, and in real-time s
 
 1. **Response-Time Consistency**
     - **Description**: When tested by a single user, at least 95% of requests to each of TradeOff's three Market API endpoints must complete within 1 second, measured over at least 100 requests per endpoint with the required data cached.
-    - **Justification**: TradeOff supports multiple market-data operations, including stock browsing, individual stock lookup, and historical price retrieval. Measuring response times separately for each endpoint ensures that acceptable performance is maintained across these operations rather than allowing faster requests to conceal slower ones. The 1-second threshold maintains interactive responsiveness, while the 95% target allows for occasional latency spikes. Measuring at least 100 requests per endpoint provides a reasonable sample for evaluating response-time consistency.
+    - **Justification**: TradeOff supports multiple market-data operations, including stock browsing, individual stock lookup, and historical price retrieval. Measuring response times separately for each endpoint ensures that acceptable performance is maintained across these operations rather than allowing faster requests to conceal slower ones. The one-second target is motivated by [Jakob Nielsen’s response-time guidance](https://www.nngroup.com/articles/response-times-3-important-limits/), which associates roughly one second with uninterrupted interaction. Applying that guidance to cached backend latency is a project design choice; it is not a measured end-to-end UI guarantee. The 95% target is a project-selected service objective allowing up to 5% slower requests, not a threshold prescribed by that source. Measuring at least 100 requests per endpoint provides a reasonable sample for evaluating response-time consistency.
 
 <a name="nfr2"></a>
 
 2. **Concurrent-Load Efficiency**
     - **Description**: Under a workload of 10 simultaneous simulated users, at least 95% of cached Market API requests must complete within 1 second, with no requests failing due to server overload, measured over 100 requests per endpoint with response-time compliance evaluated separately for each endpoint.
-    - **Justification**: TradeOff is a multi-user trading application, so its market-data service must remain responsive when users browse stocks simultaneously. The 1-second limit follows the same usability guideline as NFR 1, while 10 concurrent users defines a manageable initial workload for evaluating this project's shared backend rather than claiming production-scale capacity.
+    - **Justification**: TradeOff is a multi-user trading application, so its market-data service must remain responsive when users browse stocks simultaneously. The one-second limit follows the [Nielsen response-time guidance](https://www.nngroup.com/articles/response-times-3-important-limits/) discussed in NFR-1; the 95% objective is the same project-selected target, while 10 concurrent users defines a manageable initial workload for evaluating this project's shared backend rather than claiming production-scale capacity.
 
 <a name="nfr3"></a>
 
 3. **External-Service Reliability**
     - **Description**: When Alpaca is unavailable, TradeOff must preserve previously retrieved market data and report its freshness using the existing `status` field: `stale` when a previously retrieved quote or history cannot be refreshed, and `unavailable` when no successful data has been retrieved. Stale quotes must not be used for trading or portfolio valuation. After Alpaca becomes available again, TradeOff must retrieve fresh market data on the next eligible request after the provider retry delay, without restarting the application or backend.
     - **Justification**: TradeOff depends on Alpaca for market data, but a temporary provider outage should not erase information that was already retrieved. Status reporting lets users continue browsing while distinguishing current data from stale or unavailable data. After Alpaca becomes available again, TradeOff must retrieve fresh market data on the next eligible request following the provider retry delay (8 seconds for general outages, 60 seconds for authentication failures, and at least 60 seconds for rate limiting), without restarting the application or backend.
+
+    - **Eligibility and cache lifetimes**: An eligible request or background refresh targets an expired/missing cache entry after both its retry deadline and any provider-wide cooldown have elapsed. Concurrent refreshes share existing in-flight work. Quote cache lifetime is 4 seconds; history cache lifetime is 60 seconds. The general failure retry cooldown is 8 seconds, distinct from either cache lifetime.
 
 ---
 
@@ -254,7 +324,7 @@ Individual stock-detail requests return the stock's available data and status wh
       3. `PATCH /api/auth/me (JWT, { displayName, username }) → { user: UserProfile }`
          - **Purpose**: Updates the profile (UC-04). Both fields are required: a trimmed display name of 1-60 characters and a username of 3-24 letters, digits, or underscores, stored lowercase. Extra fields are rejected. Errors: 400 invalid input, 409 username taken.
       4. `DELETE /api/auth/me (JWT) → 204`
-         - **Purpose**: Deletes the account and all of its data.
+         - **Purpose**: Backend-only account deletion; no Android UI is exposed.
       5. `verifyGoogleToken(idToken) → Promise<GoogleIdentity>` (User Service → Google Authentication Service)
          - **Purpose**: Validates a Google ID token and returns the verified identity.
       6. `GET /api/auth/me/favorites (JWT) → { tickers: string[] }`
@@ -307,9 +377,7 @@ Individual stock-detail requests return the stock's available data and status wh
          - `PortfolioSummary { cashBalance, startingBalance, reservedCash, totalValue, profitLoss, returnPercent, holdings: [{ ticker, quantity, averageCost, price, value, profitLoss, returnPercent }], allocation: [{ label, percent, value }], pendingOrders: [{ id, ticker, side, type, status, quantity, limitPrice, createdAt }], recentTrades: [{ id, ticker, type, quantity, pricePerShare, totalAmount, createdAt }] }`. Monetary amounts are numbers in this response; timestamps are ISO strings. Return percentages can be null when no valid denominator exists.
       7. `valuePortfolio(input, prices) → Valuation` (Portfolio and Social routes → shared `market/valuation.ts`)
          - **Purpose**: The single valuation rule (cash + holdings at current prices + reserved cash), shared by the portfolio and the leaderboard.
-      8. `placeOrder(userId, type, body) → Promise<TradeResult data>` and `runSerializable(work)` (`trading/service.ts` → MySQL transaction)
-         - **Purpose**: Atomically updates cash, holdings, orders and trade history.
-      9. `notifyUser(userId, title, body) → Promise<void>` (Trading Service → Firebase Cloud Messaging, through the shared notification helper)
+      8. `notifyUser(userId, title, body) → Promise<void>` (Trading Service → Firebase Cloud Messaging, through the shared notification helper)
          - **Purpose**: Sends a push notification to the Trader's registered devices when a pending limit order is filled.
 4. **Social Service**
    - **Purpose**: Manages friend requests and friendships, builds the leaderboard, publishes real-time friendship updates, and sends push notifications when friend requests are received or accepted.
@@ -330,17 +398,15 @@ Individual stock-detail requests return the stock's available data and status wh
       6. `DELETE /api/friends/:id (JWT) → 204`
          - **Purpose**: Removes a friendship for both users (UC-19). Error: 404.
       7. `GET /api/friends/leaderboard (JWT) → Leaderboard`
-         - **Purpose**: Returns the non-banned caller and accepted friends (UC-20), sorted by total value by default. Android reorders the received entries when the user selects Return %. There is no implemented server-side `sortBy` contract. An unavailable valuation is null and sorted after available totals rather than causing the whole leaderboard to return 503.
+         - **Purpose**: Returns the non-banned caller and accepted friends (UC-20), sorted by total value by default. Equal totals (including unavailable totals) place the caller first, then other users in ascending ID order. Android reorders the received entries when the user selects Return %. There is no implemented server-side `sortBy` contract. An unavailable valuation is null and sorted after available totals rather than causing the whole leaderboard to return 503.
          - `Leaderboard { entries: [{ user: PublicProfile, isYou: boolean, cashBalance: string | null, totalPortfolioValue: string | null, returnPercent: number | null }] }`. Rank and display name are derived by the frontend; the server does not return `rank` or `sortedBy`.
-      8. `db.friendship.findMany/create/updateMany/deleteMany` (Social Service → MySQL), with conditional writes scoped to caller and relationship state
-         - **Purpose**: Reads or updates friendship and friend-request records.
-      9. `WS /api/friends/events (JWT) → { type: 'friends.ready' | 'friends.changed' }`
+      8. `WS /api/friends/events (JWT) → { type: 'friends.ready' | 'friends.changed' }`
          - **Purpose**: Notifies authenticated clients of friendship changes so they can refresh their friends and pending requests.
-      10. `PUT /api/notif/device (JWT, { installationId: string }) → 204`
+      9. `PUT /api/notif/device (JWT, { installationId: string }) → 204`
           - **Purpose**: Registers a device for push notifications. Errors: 400 invalid installation ID, 409 installation belongs to another user.
-      11. `DELETE /api/notif/device (JWT, { installationId: string }) → 204`
+      10. `DELETE /api/notif/device (JWT, { installationId: string }) → 204`
           - **Purpose**: Unregisters the user's device from push notifications.
-      12. `sendNotification(installationId, title, body, userId) → Promise<string>` (Social Service → Firebase Cloud Messaging)
+      11. `sendNotification(installationId, title, body, userId) → Promise<string>` (Social Service → Firebase Cloud Messaging)
           - **Purpose**: Delivers friend-request and acceptance notifications to registered devices.
 
 ### **4.2. The Database**
@@ -368,7 +434,31 @@ Individual stock-detail requests return the stock's available data and status wh
 
 ### **4.5. Dependencies Diagram**
 
-![H4.5-high-level-dependencies-diagram](images/4.5-high-level-dependencies-diagram.png)
+Arrows point from the dependent component to the service it uses. Responses and
+pushed events follow those established connections and are not reverse dependencies.
+The market cache is internal to Market Service.
+
+```mermaid
+flowchart LR
+  Frontend[Android Frontend] --> User[User Service]
+  Frontend --> Social[Social Service]
+  Frontend --> Trading[Trading and Portfolio Service]
+  Frontend --> Market[Market Service]
+  Frontend --> Google[Google Authentication]
+  Frontend --> FCM[Firebase Cloud Messaging]
+  User --> Google
+  User --> DB[(MySQL)]
+  Social --> User
+  Social --> DB
+  Social --> Market
+  Social --> FCM
+  Trading --> User
+  Trading --> DB
+  Trading --> Market
+  Trading --> FCM
+  Market --> Alpaca[Alpaca quotes and historical bars]
+```
+
 
 ### **4.6. Use Case Sequence Diagrams (5 Most Major Use Cases)**
 

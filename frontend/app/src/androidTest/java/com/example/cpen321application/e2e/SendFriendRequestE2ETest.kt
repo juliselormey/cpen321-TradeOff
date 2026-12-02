@@ -94,13 +94,12 @@ class SendFriendRequestE2ETest {
         assertEquals("Rejected friend request must not modify database state", before, snapshot())
     }
 
-    @Test fun sendFriendRequestValidatesIdsAndRelationshipsThenPersistsOnePendingRequest() {
+    @Test fun sendFriendRequestPersistsOnePendingRequest() {
         val before = snapshot()
         val meResponse = runBlocking { api.me(auth) }
         check(meResponse.isSuccessful)
         val profile = requireNotNull(meResponse.body()).user
         val me = profile.id
-        val myUsername = requireNotNull(profile.username)
         openFriends()
         // Success 3: existing accepted friends and pending requests are shown.
         compose.onNodeWithText("Outgoing requests (1)").performScrollTo().assertIsDisplayed()
@@ -108,24 +107,7 @@ class SendFriendRequestE2ETest {
         compose.onNodeWithText("Friends (6)").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("E2E Trader 1").performScrollTo().assertIsDisplayed()
 
-        // Failure 7b: an accepted friendship already exists. Return to Friends.
-        addFriend(participantUsername(0))
-        assertRejected("You're already friends or have a pending request. Check incoming requests.", before)
-        compose.onNodeWithText("Cancel").performClick()
-        // Failure 7b also covers a pending outgoing request, without duplicating it.
-        addFriend(participantUsername(6))
-        assertRejected("You're already friends or have a pending request. Check incoming requests.", before)
-        compose.onNodeWithText("Cancel").performClick()
-
-        // Failure 7c-7c2: reject own username, then cancel the form.
-        addFriend(myUsername)
-        assertRejected("You cannot add yourself.", before)
-        compose.onNodeWithText("Cancel").performClick()
-
-        // Failure 7a-7a2: a syntactically valid but unknown username; correct it in place.
-        addFriend("missing_" + UUID.randomUUID().toString().replace("-", "").take(16))
-        assertRejected("This username or request was not found. Refresh and try again.", before)
-        enterAndSend(participantUsername(7))
+        addFriend(participantUsername(7))
         // Success 7-9: actual production API creates the pending request and reloads UI.
         waitFor("Friend request sent.")
         compose.onNodeWithText("Friend request sent.").performScrollTo().assertIsDisplayed()
@@ -164,4 +146,31 @@ class SendFriendRequestE2ETest {
         compose.onNodeWithText("E2E Trader 8").performScrollTo().assertIsDisplayed()
         assertEquals(after.toString(), JSONObject(snapshot()).toString())
     }
+    private fun rejectRequest(username: String, message: String) {
+        val before = snapshot()
+        openFriends()
+        addFriend(username)
+        assertRejected(message, before)
+        compose.onNodeWithText("Cancel").performClick()
+    }
+
+    @Test fun rejectsExistingFriendWithoutWrites() {
+        rejectRequest(participantUsername(0), "You're already friends or have a pending request. Check incoming requests.")
+    }
+
+    @Test fun rejectsPendingRecipientWithoutWrites() {
+        rejectRequest(participantUsername(6), "You're already friends or have a pending request. Check incoming requests.")
+    }
+
+    @Test fun rejectsOwnUsernameWithoutWrites() {
+        val response = runBlocking { api.me(auth) }
+        check(response.isSuccessful)
+        rejectRequest(requireNotNull(requireNotNull(response.body()).user.username), "You cannot add yourself.")
+    }
+
+    @Test fun rejectsUnknownUsernameWithoutWrites() {
+        rejectRequest("missing_" + UUID.randomUUID().toString().replace("-", "").take(16),
+            "This username or request was not found. Refresh and try again.")
+    }
+
 }

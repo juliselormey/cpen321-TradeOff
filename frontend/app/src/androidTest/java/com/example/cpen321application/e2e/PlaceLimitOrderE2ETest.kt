@@ -7,9 +7,9 @@ import java.util.Locale
 
 /** Limit BUY: real pending reservation and immediate fill; no market-crossing injection. */
 class PlaceLimitOrderE2ETest : TradingE2ESupport() {
-    @Test fun limitBuyValidatesReservesCashPersistsAndCanFillImmediately() {
+    @Test fun rejectsInvalidLimitInputsWithoutWrites() {
         val initial = snapshot()
-        quote() // Check the actual symbol can support both branches within the test budget.
+        quote()
         openTrade()
         chooseOrder("LIMIT")
 
@@ -25,13 +25,21 @@ class PlaceLimitOrderE2ETest : TradingE2ESupport() {
         compose.onNodeWithText("Please enter a valid limit price greater than 0.").performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("BUY").assertIsNotEnabled()
         assertEquals(initial, snapshot())
+    }
 
-        // Failure: reserve exceeds available cash; correction returns to a valid submission.
+    @Test fun rejectsUnaffordableLimitBuyWithoutWrites() {
+        val initial = snapshot()
+        quote(); openTrade(); chooseOrder("LIMIT")
+        // Reserve exceeds available cash.
         quantity("2"); limit("1000000")
         compose.onNodeWithText("Cannot Buy: Insufficient cash balance", substring = true).performScrollTo().assertIsDisplayed()
         compose.onNodeWithText("BUY").performScrollTo().assertIsNotEnabled()
         assertEquals(initial, snapshot())
+    }
 
+    @Test fun pendingLimitBuyReservesCashAndPersists() {
+        val initial = snapshot()
+        quote(); openTrade(); chooseOrder("LIMIT")
         // Success: two shares at $1 remain pending using the real current MSFT price.
         val order = pending("BUY", 2)
         assertEquals(1.0, order.limitPrice!!, 0.0001)
@@ -54,11 +62,11 @@ class PlaceLimitOrderE2ETest : TradingE2ESupport() {
         openTrade()
         compose.onNodeWithText("BUY 2.0 MSFT @ $1.00").performScrollTo().assertIsDisplayed()
         assertEquals(reserved, snapshot())
+    }
 
-        // Setup for the second branch: cancel through the real UI and release the reserve.
-        cancelOnTrade()
+    @Test fun executableLimitBuyFillsAtOrBelowLimit() {
+        quote(); openTrade()
         val beforeFill = snapshot()
-        assertTrue(beforeFill.pendingOrders.isEmpty())
         val limitPrice = String.format(Locale.US, "%.4f", quote() * 2)
         chooseOrder("LIMIT"); quantity("1"); limit(limitPrice)
         submitFilledOrder("BUY")
@@ -70,6 +78,5 @@ class PlaceLimitOrderE2ETest : TradingE2ESupport() {
         compose.onNodeWithText(money(filled.cashBalance)).performScrollTo().assertIsDisplayed()
         backToMarket(); openTrade()
         assertEquals(filled, snapshot())
-        // Do not wait for or force a future crossing of a pending order's market price.
     }
 }

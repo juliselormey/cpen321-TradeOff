@@ -17,6 +17,8 @@
 | 2026-11-30 | Sections 2.1.2 and 2.3-2.5: backend interface evidence | Record mock, no-mock, and combined interface results and tested revision. |
 | 2026-11-30 | Section 3.2: NFR execution evidence | Record 3 passing suites, 8 passing tests, and NFR timing measurements. |
 
+| 2026-12-01 | Sections 2 and 4 | Correct WebSocket dependencies and describe independent Android scenario methods and historical live-provider evidence. |
+
 ---
 
 ## 2. Back-end Test Specification: APIs
@@ -36,9 +38,9 @@
 | **GET /api/auth/me/favorites** | [`favorites.test.ts`](../backend/tests/no-mock/favorites.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts), [`appErrors.test.ts`](../backend/tests/mock/appErrors.test.ts) | Database |
 | **PUT /api/auth/me/favorites/:ticker** | [`favorites.test.ts`](../backend/tests/no-mock/favorites.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database |
 | **DELETE /api/auth/me/favorites/:ticker** | [`favorites.test.ts`](../backend/tests/no-mock/favorites.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database |
-| **GET /api/market/stocks** | [`market.test.ts`](../backend/tests/live/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
-| **GET /api/market/stocks/:symbol** | [`market.test.ts`](../backend/tests/live/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
-| **GET /api/market/stocks/:symbol/history** | [`market.test.ts`](../backend/tests/live/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
+| **GET /api/market/stocks** | [`market.test.ts`](https://github.com/juliselormey/cpen321-TradeOff/blob/f7945b5b8040f7cd786f17e9b62d8b0f4a59f8c0/backend/tests/live/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
+| **GET /api/market/stocks/:symbol** | [`market.test.ts`](https://github.com/juliselormey/cpen321-TradeOff/blob/f7945b5b8040f7cd786f17e9b62d8b0f4a59f8c0/backend/tests/live/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
+| **GET /api/market/stocks/:symbol/history** | [`market.test.ts`](https://github.com/juliselormey/cpen321-TradeOff/blob/f7945b5b8040f7cd786f17e9b62d8b0f4a59f8c0/backend/tests/live/market.test.ts) | [`marketApi.test.ts`](../backend/tests/mock/marketApi.test.ts), [`marketBatch.test.ts`](../backend/tests/mock/marketBatch.test.ts) | Alpaca Market Data API |
 | **GET /api/friends** | [`friends.test.ts`](../backend/tests/no-mock/friends.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database |
 | **GET /api/friends/requests** | [`friends.test.ts`](../backend/tests/no-mock/friends.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database |
 | **GET /api/friends/leaderboard** | [`friends.test.ts`](../backend/tests/no-mock/friends.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts), [`priceFailures.test.ts`](../backend/tests/mock/priceFailures.test.ts) | Database, market data |
@@ -54,8 +56,8 @@
 | **POST /api/trades/execute/limit** | [`trades.test.ts`](../backend/tests/no-mock/trades.test.ts), [`orders.test.ts`](../backend/tests/no-mock/orders.test.ts) | [`settlementFailures.test.ts`](../backend/tests/mock/settlementFailures.test.ts), [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database, market data |
 | **POST /api/trades/orders/:id/cancel** | [`trades.test.ts`](../backend/tests/no-mock/trades.test.ts) | [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database |
 | **GET /api/portfolio** | [`portfolio.test.ts`](../backend/tests/no-mock/portfolio.test.ts) | [`priceFailures.test.ts`](../backend/tests/mock/priceFailures.test.ts), [`dbFailures.test.ts`](../backend/tests/mock/dbFailures.test.ts) | Database, market data |
-| **WS /api/friends/events** | [`friendEvents.test.ts`](../backend/tests/no-mock/friendEvents.test.ts) | [`friendEventsFailure.test.ts`](../backend/tests/mock/friendEventsFailure.test.ts) | — |
-| **WS /api/market/events** | — | [`marketLive.test.ts`](../backend/tests/mock/marketLive.test.ts) | Alpaca Market Data API, database |
+| **WS /api/friends/events** | [`friendEvents.test.ts`](../backend/tests/no-mock/friendEvents.test.ts) | [`friendEventsFailure.test.ts`](../backend/tests/mock/friendEventsFailure.test.ts) | MySQL for bearer authentication |
+| **WS /api/market/events** | — | [`marketLive.test.ts`](../backend/tests/mock/marketLive.test.ts) | Shared in-memory Market Service/cache; Alpaca provider |
 
 #### 2.1.2. Commit Hash Where Tests Run
 
@@ -153,20 +155,14 @@ running `npm run dev` server is not required for these suites.
 | Mocked interfaces | `npm.cmd run test:api:mock -- --runInBand` | Installed dependencies; no running MySQL or live provider needed | `coverage/mock/` |
 | Database-backed interfaces | `npm.cmd run test:api:nomock` | Migrated disposable MySQL database | `coverage/no-mock/` |
 | Combined interfaces | `npm.cmd test -- --runInBand tests/mock tests/no-mock --coverageDirectory=coverage/interface` | Migrated disposable MySQL database | `coverage/interface/` |
-| Live Market API | `npm.cmd run test:market:api:live -- --coverageDirectory=coverage/live-market` | Authorized Alpaca key/secret in `.env.test`; an available database configuration if the app initializes its client | `coverage/live-market/` |
+| Live Market API (historical run) | Runner removed from the current checkout | Retain recorded revision evidence in section 2.6 | Recorded screenshots |
 | Non-functional requirements | `npm.cmd run test:nfr` | Installed dependencies; controlled provider, no running backend/MySQL/emulator/live API needed | `reports/nfr/results.json`, `NFR-1.json`, `NFR-2.json` |
 
-Live Market tests are in `tests/live/market.test.ts`, **not** `tests/no-mock/`.
-The no-mock and combined commands do not select them. Missing Alpaca credentials
-cause the live suite to skip; a skip is not a passing live-provider verification.
-Live requests consume API quota, so run that suite deliberately.
-
-To generate one coverage report including live Market tests, after preparing the
-disposable database and authorized Alpaca credentials:
-
-```powershell
-npm.cmd test -- --runInBand tests/mock tests/no-mock tests/live --coverageDirectory=coverage/all-including-live
-```
+The current checkout no longer contains `tests/live/market.test.ts` or its npm
+runner. Section 2.6 retains the earlier live-provider results, and the Market
+traceability links point to that recorded revision. Current mock/no-mock commands
+do not establish new live-provider verification. Missing or skipped provider tests
+must not be recorded as a passing live run.
 
 Open the corresponding `coverage/<suite>/index.html` for the HTML report.
 Record statements, branches, functions, and lines. Explain uncovered cases rather
@@ -248,7 +244,7 @@ Coverage follows the file scope in `backend/jest.config.js`.
 
 ---
 
-### 2.6. Live Market API Evidence
+### 2.6. Live Market API Evidence (Recorded Revision)
 
 The results show **1 suite and 9 tests passed**, with no failures
 or skips reported, for `tests/live/market.test.ts` (Jest time: 2.576 s).
@@ -416,6 +412,12 @@ They save timestamped reports under
 `frontend/app/build/reports/e2e-<feature>/<timestamp>/`. Keep the final run's
 reports and attach execution evidence for each required use case below.
 
+The runner selects 12 use-case classes. A class can contain several independently
+prepared scenario methods; the test-method total therefore exceeds 12. Limit-order,
+selling, cancellation, and friend-request scenarios have been separated. Each
+method receives setup/cleanup and reports its own result. Earlier screenshots
+remain evidence for their recorded revision; rerun changed cases for final evidence.
+
 ### 4.2. Tests
 
 **December 1 Android E2E results.** The full run on Pixel 9 (API 36) passed 19 of 20 tests, with zero skipped. Browse Stocks failed its final account check after the session expired. The separate Browse Stocks rerun after signing in passed 1 of 1 test.
@@ -533,7 +535,7 @@ reports and attach execution evidence for each required use case below.
     | Trader submits a limit order that cannot immediately execute. | Submit a BUY for two MSFT shares at a $1 limit price. |
     | System creates a pending order and reserves cash. | Verify PENDING status, a $2 cash reservation, unchanged holdings, and no completed transaction. |
     | Trader views the pending order. | Verify the order appears in Trade and Portfolio and remains present after recreating the activity. |
-    | Trader submits an immediately executable limit order. | Cancel the preparation order and submit a one-share limit buy using a limit twice the observed market price. |
+    | Trader submits an immediately executable limit order. | Use an independently reset account and submit a one-share limit buy using a limit twice the observed market price. |
     | System executes the order. | Verify FILLED status, execution at or below the limit, correct cash and share updates, one completed BUY, and no remaining reservation. |
 
   - **Test Logs:**
@@ -573,10 +575,10 @@ reports and attach execution evidence for each required use case below.
     | Trader submits a market sell. | Sell one share and verify the recorded execution price, cash proceeds, remaining three shares, and completed SELL transaction. |
     | Trader enters an invalid limit price. | Enter blank or zero limit price and verify SELL is disabled. |
     | Trader submits a non-executable limit sell. | Submit a limit SELL for two shares at $1,000,000 and verify that the order remains pending. |
-    | System reserves shares. | Verify three shares remain owned, one remains available, and no sale proceeds or completed trade are recorded. |
-    | Trader attempts to sell reserved shares. | Attempt to market-sell two shares and verify submission is blocked. |
-    | Trader submits an immediately executable limit sell. | Cancel the preparation order and submit a one-share limit sell at $0.01. Verify execution at or above the limit. |
-    | Trader sells the remaining shares. | Market-sell the final two shares and verify zero remaining holdings, no pending orders, and three completed SELL transactions. |
+    | System reserves shares. | In the independent reservation case, verify four shares remain owned, two remain available, and no sale proceeds or completed trade are recorded. |
+    | Trader attempts to sell reserved shares. | In an independently prepared reservation case, attempt to market-sell three shares when only two are available and verify submission is blocked. |
+    | Trader submits an immediately executable limit sell. | Use an independently funded account and submit a one-share limit sell at $0.01. Verify execution at or above the limit. |
+    | Trader sells all owned shares. | In an independently funded account, market-sell all four shares and verify zero remaining holdings, no pending orders, and one completed SELL transaction. |
     | Postconditions: Sales are persisted. | Reopen Trade and Portfolio and verify the final balance and transaction history. |
 
   - **Test Logs:**

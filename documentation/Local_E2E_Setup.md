@@ -181,7 +181,7 @@ backend for both API URLs. Private account data is never added to public broadca
 The **three selected main features** are Market, Trading and Portfolio: **10
 use-case tests** in total. Three of them also cover formal cases from section
 3.5: Browse Stocks, Place Market Buy and View Portfolio. Two further formal
-Social cases are retained below as **extra tests**, making **12 tests overall**.
+Social cases are retained below as **extra tests**, making **12 use-case classes overall**.
 
 After the one-time setup, keep MySQL/MariaDB and the normal backend running,
 use Pixel 9 API 36, sign in through Google and return to Market. Run all commands
@@ -234,8 +234,8 @@ main feature and not part of any Market/Trading/Portfolio-only runner.
 | View Leaderboard — **formal 3.5.5** | Self-only and accepted-friend rankings, value/return sorting and unchanged account data. | `.\scripts\run-view-leaderboard-e2e-tests.ps1` |
 
 **Execution and reports:** an individual command selects one test class. That
-class can have preparation, several UI stages and cleanup; these are not extra
-test classes. Feature/all runners explicitly execute their listed classes one
+class can contain independent scenario methods, each with its own preparation
+and cleanup. The 12 use-case classes are not a fixed count of test methods. Feature/all runners explicitly execute their listed classes one
 at a time, continue after a failed class, and return failure if any class failed.
 No runner starts the backend/database or performs Google sign-in.
 
@@ -278,7 +278,8 @@ transaction. It preserves login, profile and Favorites. It does **not** restore
 previous trading data. Cleanup is attempted on assertion failure; a killed process
 or unavailable server can prevent it, so the next run prepares the account again.
 
-The endpoint is absent unless `E2E_ENABLED=true`. Enabling it against a database
+The endpoint is absent unless `E2E_ENABLED=true`. Production mode rejects enabling
+fixture routes, even with a correctly named disposable database. Enabling it against a database
 not named `tradeoff_e2e_<name>` prevents startup. Never enable this against real
 user data. The PDF permits automated data preparation but does not explicitly
 approve a reset endpoint; confirm this fixture mechanism with the TA before submission.

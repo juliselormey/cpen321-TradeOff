@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import { requireEnv } from '../../src/config/env';
 import { createApp } from '../../src/app';
 import { bearer, expiredBearer, expectError, tamperedBearer } from '../helpers/testkit';
-import { countRowsFor, createUser, db, getCash, befriend, resetDb, getQty } from '../helpers/fixtures';
+import { createUser, db, getCash, resetDb} from '../helpers/fixtures';
 
 const app = createApp();
 
